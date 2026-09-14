@@ -1,0 +1,48 @@
+.stock-filtros {
+  display: flex;
+  align-items: center;
+
+  gap: 5px;
+
+  flex-shrink: 0;
+}
+
+.stock-filtro {
+  height: 28px;
+
+  padding: 0 12px;
+
+  border: none;
+  border-radius: 14px;
+
+  background: #e8f1f5;
+
+  color: var(--text-secondary);
+
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.stock-filtro:hover {
+  background: var(--background-hover);
+
+  transform: translateY(-1px);
+}
+
+.stock-filtro--activo {
+  background: var(--color-primary);
+
+  color: var(--text-terciary);
+}
+
+.stock-filtro--activo:hover {
+  background: var(--color-primary-hover);
+}

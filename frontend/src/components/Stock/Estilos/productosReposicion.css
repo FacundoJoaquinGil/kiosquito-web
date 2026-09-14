@@ -1,0 +1,188 @@
+.productos-reposicion {
+  width: 100%;
+  min-width: 0;
+
+  margin-top: 0;
+  padding: 18px;
+
+  background: var(--background-secondary);
+
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+.reposicion-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 16px;
+
+  margin-bottom: 14px;
+}
+
+.reposicion-header h2 {
+  margin: 0;
+
+  color: var(--text-primary);
+
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.reposicion-header p {
+  margin: 5px 0 0;
+
+  color: var(--text-secondary);
+
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.reposicion-icono {
+  flex-shrink: 0;
+
+  color: var(--color-primary);
+
+  font-size: 20px;
+}
+
+
+/* =====================================================
+   LISTA
+===================================================== */
+
+.reposicion-lista {
+  width: 100%;
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 10px;
+}
+
+
+/* =====================================================
+   PRODUCTO
+===================================================== */
+
+.reposicion-producto {
+  min-width: 0;
+  height: 64px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 10px 12px;
+
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+
+  background: var(--background-secondary);
+
+  cursor: pointer;
+
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.reposicion-producto:hover {
+  border-color: var(--color-primary);
+
+  background: var(--color-primary-bg);
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+
+/* =====================================================
+   INDICADOR
+===================================================== */
+
+.reposicion-indicador {
+  width: 7px;
+  height: 7px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: var(--color-primary);
+}
+
+
+/* =====================================================
+   INFORMACIÓN
+===================================================== */
+
+.reposicion-info {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 4px;
+}
+
+.reposicion-info strong {
+  overflow: hidden;
+
+  color: var(--text-primary);
+
+  font-size: 13px;
+  font-weight: 600;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reposicion-info span {
+  color: var(--text-secondary);
+
+  font-size: 12px;
+}
+
+
+/* =====================================================
+   FLECHA
+===================================================== */
+
+.reposicion-faltante {
+  margin-left: auto;
+
+  flex-shrink: 0;
+
+  color: var(--text-secondary);
+
+  font-size: 17px;
+}
+
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 1000px) {
+  .reposicion-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .reposicion-lista {
+    grid-template-columns: 1fr;
+  }
+}

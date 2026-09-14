@@ -5,7 +5,7 @@ import DashboardLayout from "./layouts/DashboardLayout/DashboardLayout";
 import Home from "./pages/Home/Home";
 import Login from "./pages/Login/Login";
 import PanelControl from "./pages/PanelControl/PanelControl";
-import Stock from "./pages/Stock";
+import Stock from "./pages/PanelStock/Stock";
 import Ventas from "./pages/PanelVentas/Ventas";
 import RegistroLogin from "./pages/RegistroLogin/RegistroLogin";
 
