@@ -253,3 +253,16 @@
   font-size: 13px;
   color: var(--text-secondary);
 }
+
+.producto-stock-row--vacia {
+  height: 54px;
+  background: var(--background-secondary);
+}
+
+.producto-stock-row--vacia td {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.producto-stock-row--vacia:last-child td {
+  border-bottom: none;
+}

@@ -1,4 +1,4 @@
-import "./RegistroComponents.css";
+import "./Estilos/RegistroComponents.css";
 
 const MovimientoSkeleton = () => {
   return (

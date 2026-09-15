@@ -1,0 +1,65 @@
+.paginacion {
+  width: 100%;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 14px;
+}
+
+.paginacion button {
+  min-width: 38px;
+  height: 36px;
+
+  padding: 0 12px;
+
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+
+  background: var(--background-secondary);
+  color: var(--text-secondary);
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.paginacion button:hover:not(:disabled) {
+  border-color: var(--color-primary);
+
+  background: var(--color-primary-bg);
+
+  color: var(--color-primary);
+}
+
+.paginacion button.activo {
+  border-color: var(--color-primary);
+
+  background: var(--color-primary);
+
+  color: var(--text-terciary);
+}
+
+.paginacion button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paginacion-puntos {
+  padding: 0 3px;
+
+  color: var(--text-secondary);
+
+  font-size: 13px;
+  font-weight: 600;
+}

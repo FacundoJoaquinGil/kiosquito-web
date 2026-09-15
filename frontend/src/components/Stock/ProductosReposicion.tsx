@@ -9,23 +9,38 @@ interface ProductosReposicionProps {
 const ProductosReposicion = ({
   productos,
 }: ProductosReposicionProps) => {
-
-  const productosReposicion =
-    productos.filter(
+  const productosReposicion = productos
+    .filter(
       (producto) =>
-        producto.stockActual <=
-        producto.stockMinimo
-    );
+        producto.stockActual <= producto.stockMinimo
+    )
+    .sort((a, b) => {
+      // Primero los que están sin stock
+      if (a.stockActual === 0 && b.stockActual !== 0) {
+        return -1;
+      }
+
+      if (a.stockActual !== 0 && b.stockActual === 0) {
+        return 1;
+      }
+
+      // Después, menor stock primero
+      return a.stockActual - b.stockActual;
+    });
 
   if (productosReposicion.length === 0) {
     return null;
   }
 
+  const productosVisibles =
+    productosReposicion.slice(0, 6);
+
+  const hayMasProductos =
+    productosReposicion.length > 6;
+
   return (
     <section className="productos-reposicion">
-
       <div className="reposicion-header">
-
         <div>
           <h2>
             Productos que necesitan reposición
@@ -37,50 +52,62 @@ const ProductosReposicion = ({
           </p>
         </div>
 
-        <span className="reposicion-icono">
-          ▣
-        </span>
-
+        {hayMasProductos && (
+          <button
+            type="button"
+            className="reposicion-ver-todos"
+          >
+            Ver todos
+            <span>→</span>
+          </button>
+        )}
       </div>
 
       <div className="reposicion-lista">
+        {productosVisibles.map((producto) => {
+          const sinStock =
+            producto.stockActual === 0;
 
-        {productosReposicion.map(
-          (producto) => {
-
-            return (
+          return (
+            <div
+              key={producto.id}
+              className="reposicion-producto"
+            >
               <div
-                key={producto.id}
-                className="reposicion-producto"
-              >
+                className={`reposicion-indicador ${
+                  sinStock
+                    ? "reposicion-indicador--danger"
+                    : ""
+                }`}
+              />
 
-                <div className="reposicion-indicador" />
+              <div className="reposicion-info">
+                <strong>
+                  {producto.nombre}
+                </strong>
 
-                <div className="reposicion-info">
-
-                  <strong>
-                    {producto.nombre}
-                  </strong>
-
-                  <span>
-                    Quedan{" "}
-                    {producto.stockActual}{" "}
-                    {producto.unidadMedida.toLowerCase()}
-                  </span>
-
-                </div>
-
-                <span className="reposicion-faltante">
-                  →
+                <span
+                  className={
+                    sinStock
+                      ? "reposicion-stock--danger"
+                      : ""
+                  }
+                >
+                  {sinStock
+                    ? "Sin stock"
+                    : `Quedan ${
+                        producto.stockActual
+                      } ${producto.unidadMedida.toLowerCase()}`}
                 </span>
-
               </div>
-            );
-          }
-        )}
 
+              <span className="reposicion-flecha">
+                →
+              </span>
+            </div>
+          );
+        })}
       </div>
-
     </section>
   );
 };

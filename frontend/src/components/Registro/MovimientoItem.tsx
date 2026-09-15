@@ -1,5 +1,5 @@
 import type { Movimiento } from "../../data/movimientosMock";
-import "./RegistroComponents.css";
+import "./Estilos/RegistroComponents.css";
 
 interface MovimientoItemProps {
   movimiento: Movimiento;

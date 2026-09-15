@@ -1,5 +1,5 @@
-import "./RegistroComponents.css";
 import { obtenerPaginasVisibles } from "../../utils/obtenerPaginasVisibles";
+import "./Estilos/paginacion.css";
 
 interface PaginacionProps {
   paginaActual: number;
@@ -22,6 +22,7 @@ const Paginacion = ({
   return (
     <div className="paginacion">
       <button
+        type="button"
         disabled={paginaActual === 1}
         onClick={() => onCambiarPagina(paginaActual - 1)}
       >
@@ -38,6 +39,7 @@ const Paginacion = ({
           </span>
         ) : (
           <button
+            type="button"
             key={pagina}
             className={
               paginaActual === pagina ? "activo" : ""
@@ -50,6 +52,7 @@ const Paginacion = ({
       )}
 
       <button
+        type="button"
         disabled={paginaActual === totalPaginas}
         onClick={() => onCambiarPagina(paginaActual + 1)}
       >

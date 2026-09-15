@@ -1,7 +1,7 @@
 import type { Movimiento } from "../../data/movimientosMock";
 import MovimientoItem from "./MovimientoItem";
 import MovimientoSkeleton from "./MovimientoSkeleton";
-import "./RegistroComponents.css";
+import "./Estilos/RegistroComponents.css";
 
 interface ListaMovimientosProps {
   loading: boolean;

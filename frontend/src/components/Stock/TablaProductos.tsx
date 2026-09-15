@@ -4,83 +4,25 @@ import ProductoStockRow from "./ProductoStockRow";
 
 import "./Estilos/tablaProductos.css";
 
-type FiltroStock =
-  | "Todos"
-  | "Bajo"
-  | "Sin stock"
-  | "Por vencer";
-
 interface TablaProductosProps {
   productos: Producto[];
   busqueda: string;
-  filtroActivo: FiltroStock;
 }
 
 const TablaProductos = ({
   productos,
   busqueda,
-  filtroActivo,
 }: TablaProductosProps) => {
+  const FILAS_POR_PAGINA = 10;
 
-  const productosFiltrados = productos.filter(
-    (producto) => {
-
-      const texto = busqueda
-        .toLowerCase()
-        .trim();
-
-      const coincideBusqueda =
-        producto.nombre.toLowerCase().includes(texto) ||
-        producto.codigo.toLowerCase().includes(texto) ||
-        producto.marca.toLowerCase().includes(texto);
-
-      if (!coincideBusqueda) {
-        return false;
-      }
-
-      if (filtroActivo === "Bajo") {
-        return (
-          producto.stockActual > 0 &&
-          producto.stockActual <= producto.stockMinimo
-        );
-      }
-
-      if (filtroActivo === "Sin stock") {
-        return producto.stockActual === 0;
-      }
-
-      if (filtroActivo === "Por vencer") {
-
-        if (!producto.fechaVencimiento) {
-          return false;
-        }
-
-        const hoy = new Date();
-
-        const vencimiento = new Date(
-          producto.fechaVencimiento
-        );
-
-        const diferencia =
-          vencimiento.getTime() -
-          hoy.getTime();
-
-        const dias =
-          diferencia /
-          (1000 * 60 * 60 * 24);
-
-        return dias >= 0 && dias <= 15;
-      }
-
-      return true;
-    }
+  const filasVacias = Math.max(
+    0,
+    FILAS_POR_PAGINA - productos.length
   );
 
   return (
     <div className="tabla-productos-container">
-
       <table className="tabla-productos">
-
         <thead>
           <tr>
             <th>CÓDIGO</th>
@@ -95,25 +37,33 @@ const TablaProductos = ({
         </thead>
 
         <tbody>
+          {productos.length > 0 ? (
+            <>
+              {productos.map((producto) => (
+                <ProductoStockRow
+                  key={producto.id}
+                  producto={producto}
+                />
+              ))}
 
-          {productosFiltrados.length > 0 ? (
-
-            productosFiltrados.map((producto) => (
-              <ProductoStockRow
-                key={producto.id}
-                producto={producto}
-              />
-            ))
-
+              {Array.from({ length: filasVacias }).map(
+                (_, index) => (
+                  <tr
+                    key={`fila-vacia-${index}`}
+                    className="producto-stock-row producto-stock-row--vacia"
+                  >
+                    <td colSpan={8}></td>
+                  </tr>
+                )
+              )}
+            </>
           ) : (
-
             <tr>
               <td
                 colSpan={8}
                 className="tabla-productos-vacia"
               >
                 <div>
-
                   <span>⌕</span>
 
                   <strong>
@@ -126,17 +76,12 @@ const TablaProductos = ({
                       ? ` con "${busqueda}".`
                       : "."}
                   </p>
-
                 </div>
               </td>
             </tr>
-
           )}
-
         </tbody>
-
       </table>
-
     </div>
   );
 };
