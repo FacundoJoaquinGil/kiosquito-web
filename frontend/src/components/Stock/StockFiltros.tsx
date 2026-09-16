@@ -1,10 +1,6 @@
-import "./Estilos/stockFiltros.css";
+import type { FiltroStock } from "../../types/filtroStock";
 
-type FiltroStock =
-  | "Todos"
-  | "Bajo"
-  | "Sin stock"
-  | "Por vencer";
+import "./Estilos/stockFiltros.css";
 
 interface StockFiltrosProps {
   filtroActivo: FiltroStock;
@@ -19,12 +15,12 @@ const StockFiltros = ({
     "Todos",
     "Bajo",
     "Sin stock",
+    "Reposición",
     "Por vencer",
   ];
 
   return (
     <div className="stock-filtros">
-
       {filtros.map((filtro) => (
         <button
           key={filtro}
@@ -39,7 +35,6 @@ const StockFiltros = ({
           {filtro}
         </button>
       ))}
-
     </div>
   );
 };

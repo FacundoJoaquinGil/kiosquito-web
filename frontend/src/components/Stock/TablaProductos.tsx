@@ -1,17 +1,18 @@
 import type { Producto } from "../../types/producto";
-
 import ProductoStockRow from "./ProductoStockRow";
-
+import IconoBusqueda from "../IconoBusqueda/IconoBusqueda";
 import "./Estilos/tablaProductos.css";
 
 interface TablaProductosProps {
   productos: Producto[];
   busqueda: string;
+  onLimpiarBusqueda: () => void;
 }
 
 const TablaProductos = ({
   productos,
   busqueda,
+  onLimpiarBusqueda,
 }: TablaProductosProps) => {
   const FILAS_POR_PAGINA = 10;
 
@@ -46,16 +47,16 @@ const TablaProductos = ({
                 />
               ))}
 
-              {Array.from({ length: filasVacias }).map(
-                (_, index) => (
-                  <tr
-                    key={`fila-vacia-${index}`}
-                    className="producto-stock-row producto-stock-row--vacia"
-                  >
-                    <td colSpan={8}></td>
-                  </tr>
-                )
-              )}
+              {Array.from({
+                length: filasVacias,
+              }).map((_, index) => (
+                <tr
+                  key={`fila-vacia-${index}`}
+                  className="producto-stock-row producto-stock-row--vacia"
+                >
+                  <td colSpan={8}></td>
+                </tr>
+              ))}
             </>
           ) : (
             <tr>
@@ -64,7 +65,7 @@ const TablaProductos = ({
                 className="tabla-productos-vacia"
               >
                 <div>
-                  <span>⌕</span>
+                  <IconoBusqueda />
 
                   <strong>
                     No encontramos ese producto
@@ -76,6 +77,16 @@ const TablaProductos = ({
                       ? ` con "${busqueda}".`
                       : "."}
                   </p>
+
+                  {busqueda && (
+                    <button
+                      type="button"
+                      className="btn-limpiar-busqueda"
+                      onClick={onLimpiarBusqueda}
+                    >
+                      Limpiar búsqueda
+                    </button>
+                  )}
                 </div>
               </td>
             </tr>

@@ -1,4 +1,10 @@
 import type { Producto } from "../../types/producto";
+
+import {
+  estaPorVencer,
+  obtenerEstadoStock,
+} from "../../utils/stockUtils";
+
 import "./Estilos/productoStockRow.css";
 
 interface ProductoStockRowProps {
@@ -8,51 +14,7 @@ interface ProductoStockRowProps {
 const ProductoStockRow = ({
   producto,
 }: ProductoStockRowProps) => {
-
-  const getEstado = () => {
-    if (producto.stockActual === 0) {
-      return {
-        texto: "Sin stock",
-        clase: "sin-stock",
-      };
-    }
-
-    if (producto.stockActual <= producto.stockMinimo) {
-      return {
-        texto: "Stock bajo",
-        clase: "stock-bajo",
-      };
-    }
-
-    return {
-      texto: "Stock normal",
-      clase: "stock-normal",
-    };
-  };
-
-  const estaPorVencer = () => {
-    if (!producto.fechaVencimiento) {
-      return false;
-    }
-
-    const hoy = new Date();
-
-    const vencimiento = new Date(
-      producto.fechaVencimiento
-    );
-
-    const diferencia =
-      vencimiento.getTime() -
-      hoy.getTime();
-
-    const dias =
-      diferencia /
-      (1000 * 60 * 60 * 24);
-
-    return dias >= 0 && dias <= 15;
-  };
-
-  const estado = getEstado();
+  const estado = obtenerEstadoStock(producto);
 
   return (
     <tr className="producto-stock-row">
@@ -71,7 +33,7 @@ const ProductoStockRow = ({
             {producto.nombre}
           </strong>
 
-          {estaPorVencer() && (
+          {estaPorVencer(producto.fechaVencimiento) && (
             <span className="producto-vencimiento">
               Vence pronto
             </span>

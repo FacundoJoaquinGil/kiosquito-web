@@ -11,7 +11,8 @@ export const estaPorVencer = (
   const vencimiento = new Date(fechaVencimiento);
 
   const diferencia =
-    vencimiento.getTime() - hoy.getTime();
+    vencimiento.getTime() -
+    hoy.getTime();
 
   const dias =
     diferencia / (1000 * 60 * 60 * 24);
@@ -42,4 +43,27 @@ export const esStockBajo = (
     producto.stockActual <=
       producto.stockMinimo
   );
+};
+
+export const obtenerEstadoStock = (
+  producto: Producto
+) => {
+  if (estaSinStock(producto)) {
+    return {
+      texto: "Sin stock",
+      clase: "sin-stock",
+    };
+  }
+
+  if (esStockBajo(producto)) {
+    return {
+      texto: "Stock bajo",
+      clase: "stock-bajo",
+    };
+  }
+
+  return {
+    texto: "Stock normal",
+    clase: "stock-normal",
+  };
 };

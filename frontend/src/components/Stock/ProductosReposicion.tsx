@@ -1,19 +1,19 @@
 import type { Producto } from "../../types/producto";
 
 import "./Estilos/productosReposicion.css";
+import { necesitaReposicion } from "../../utils/stockUtils";
 
 interface ProductosReposicionProps {
   productos: Producto[];
+  onVerTodos: () => void;
 }
 
 const ProductosReposicion = ({
   productos,
+  onVerTodos,
 }: ProductosReposicionProps) => {
   const productosReposicion = productos
-    .filter(
-      (producto) =>
-        producto.stockActual <= producto.stockMinimo
-    )
+  .filter((producto) => necesitaReposicion(producto))
     .sort((a, b) => {
       // Primero los que están sin stock
       if (a.stockActual === 0 && b.stockActual !== 0) {
@@ -56,6 +56,7 @@ const ProductosReposicion = ({
           <button
             type="button"
             className="reposicion-ver-todos"
+            onClick={onVerTodos}
           >
             Ver todos
             <span>→</span>

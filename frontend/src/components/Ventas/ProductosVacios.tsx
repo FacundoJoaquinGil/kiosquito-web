@@ -1,17 +1,16 @@
+import IconoBusqueda from "../IconoBusqueda/IconoBusqueda";
 import "./estilos/ProductosVacios.css";
 
 interface ProductosVaciosProps {
   busqueda: string;
   categoria: string;
   onLimpiar: () => void;
-  onAgregarProducto?: () => void;
 }
 
 const ProductosVacios = ({
   busqueda,
   categoria,
   onLimpiar,
-  onAgregarProducto,
 }: ProductosVaciosProps) => {
 
   const hayBusqueda = busqueda.trim().length > 0;
@@ -31,9 +30,7 @@ const ProductosVacios = ({
   return (
     <div className="productos-vacios">
 
-      <div className="productos-vacios-icono">
-        <span>⌕</span>
-      </div>
+      <IconoBusqueda />
 
       <div className="productos-vacios-contenido">
 
@@ -48,7 +45,7 @@ const ProductosVacios = ({
         {(hayBusqueda || hayCategoria) && (
           <button
             type="button"
-            className="productos-vacios-btn productos-vacios-btn-principal"
+            className="productos-vacios-btn productos-vacios-btn-limpiar"
             onClick={onLimpiar}
           >
             {hayBusqueda
@@ -56,17 +53,6 @@ const ProductosVacios = ({
               : "Ver todos los productos"}
           </button>
         )}
-
-        {onAgregarProducto && (
-          <button
-            type="button"
-            className="productos-vacios-btn productos-vacios-btn-secundario"
-            onClick={onAgregarProducto}
-          >
-            Agregar producto
-          </button>
-        )}
-
       </div>
 
     </div>

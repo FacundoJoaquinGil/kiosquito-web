@@ -266,3 +266,23 @@
 .producto-stock-row--vacia:last-child td {
   border-bottom: none;
 }
+
+
+.btn-limpiar-busqueda {
+  margin-top: 1.25rem;
+  padding: .65rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: .75rem;
+  background: var(--background-secondary);
+  color: var(--text-primary);
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.btn-limpiar-busqueda:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
