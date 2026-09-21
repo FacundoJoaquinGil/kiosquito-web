@@ -1,5 +1,8 @@
 import "./Stock.css";
+import type { Producto } from "../../types/producto";
 
+
+import ModalDetalleProducto from "../../components/Stock/ModalDetalleProducto";
 import StockHeader from "../../components/Stock/StockHeader";
 import StockResumen from "../../components/Stock/StockResumen";
 import StockBuscador from "../../components/Stock/StockBuscador";
@@ -10,15 +13,17 @@ import ModalNuevoProducto from "../../components/Stock/ModalNuevoProducto";
 import Paginacion from "../../components/Registro/Paginacion";
 
 import useStock from "../../hooks/useStock";
+import { useState } from "react";
+
 
 const Stock = () => {
   const {
     productos,
     productosPagina,
-
+    
     busqueda,
     setBusqueda,
-
+    
     filtroActivo,
     setFiltroActivo,
 
@@ -26,17 +31,24 @@ const Stock = () => {
     stockBajo,
     sinStock,
     porVencer,
-
+    
     paginaActual,
     setPaginaActual,
     totalProductosFiltrados,
     totalPaginas,
     desde,
     hasta,
-
+    
     mostrarNuevoProducto,
     setMostrarNuevoProducto,
+
+    productoSeleccionado,
+    abrirDetalleProducto,
+    cerrarDetalleProducto,
+
+    cargandoProductos
   } = useStock();
+  
 
   return (
     <main className="stock-page">
@@ -113,7 +125,11 @@ const Stock = () => {
           <TablaProductos
             productos={productosPagina}
             busqueda={busqueda}
+            cargandoProductos={cargandoProductos}
             onLimpiarBusqueda={() => setBusqueda("")}
+            onProductoClick={(producto) =>
+              abrirDetalleProducto(producto)
+            }
           />
 
           <Paginacion
@@ -123,12 +139,13 @@ const Stock = () => {
           />
         </section>
 
-         <ProductosReposicion
-          productos={productos}
-          onVerTodos={() => {
-            setFiltroActivo("Reposición");
-          }}
-        />
+          <ProductosReposicion
+            productos={productos}
+            onVerTodos={() => setFiltroActivo("Reposición")}
+            onProductoClick={(producto) =>
+              abrirDetalleProducto(producto, true)
+            }
+          />
       </div>
 
       {mostrarNuevoProducto && (
@@ -138,6 +155,14 @@ const Stock = () => {
           }
         />
       )}
+        {productoSeleccionado && (
+          <ModalDetalleProducto
+            producto={productoSeleccionado.producto}
+            desdeReposicion={productoSeleccionado.desdeReposicion}
+            onCerrar={cerrarDetalleProducto}
+          />
+        )}
+
     </main>
   );
 };

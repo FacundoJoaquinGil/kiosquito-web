@@ -30,7 +30,7 @@ const ProductosVacios = ({
   return (
     <div className="productos-vacios">
 
-      <IconoBusqueda />
+      <IconoBusqueda  size="normal" />
 
       <div className="productos-vacios-contenido">
 

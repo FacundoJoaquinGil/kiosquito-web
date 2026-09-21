@@ -286,3 +286,95 @@
   color: var(--color-primary);
   background: var(--color-primary-bg);
 }
+
+/* =========================================================
+   SKELETON DE PRODUCTOS
+========================================================= */
+
+.tabla-productos-skeleton-row {
+  height: 58px;
+  pointer-events: none;
+}
+
+.tabla-productos-skeleton-row td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+/* Bloques */
+
+.tabla-productos-skeleton {
+  height: 14px;
+  border-radius: 6px;
+  background: var(--background-hover);
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/* Código */
+
+.tabla-productos-skeleton--codigo {
+  width: 75%;
+  max-width: 95px;
+}
+
+/* Producto */
+
+.tabla-productos-skeleton--producto {
+  width: 80%;
+  max-width: 170px;
+}
+
+/* Marca */
+
+.tabla-productos-skeleton--marca {
+  width: 70%;
+  max-width: 90px;
+}
+
+/* Rubro */
+
+.tabla-productos-skeleton--rubro {
+  width: 65%;
+  max-width: 75px;
+}
+
+/* Stock */
+
+.tabla-productos-skeleton--stock {
+  width: 32px;
+}
+
+/* Unidad */
+
+.tabla-productos-skeleton--unidad {
+  width: 60%;
+  max-width: 65px;
+}
+
+/* Venta */
+
+.tabla-productos-skeleton--venta {
+  width: 65%;
+  max-width: 75px;
+}
+
+/* Estado */
+
+.tabla-productos-skeleton--estado {
+  width: 80%;
+  max-width: 90px;
+}
+
+/* Animación suave */
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}

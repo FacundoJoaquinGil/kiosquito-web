@@ -13,6 +13,11 @@ import {
 
 const PRODUCTOS_POR_PAGINA = 10;
 
+interface ProductoSeleccionado {
+  producto: Producto;
+  desdeReposicion: boolean;
+}
+
 const useStock = () => {
   const [busqueda, setBusqueda] = useState("");
   const [filtroActivo, setFiltroActivo] =
@@ -20,10 +25,38 @@ const useStock = () => {
 
   const [paginaActual, setPaginaActual] = useState(1);
 
+  // ======================================================
+  // CARGA DE PRODUCTOS
+  // ======================================================
+
+  const [cargandoProductos, setCargandoProductos] =
+    useState(true);
+
+  // ======================================================
+  // MODALES
+  // ======================================================
+
   const [mostrarNuevoProducto, setMostrarNuevoProducto] =
     useState(false);
 
+  const [productoSeleccionado, setProductoSeleccionado] =
+    useState<ProductoSeleccionado | null>(null);
+
   const productos: Producto[] = PRODUCTOS_MOCK;
+
+  // ======================================================
+  // SIMULACIÓN DE CARGA
+  // ======================================================
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setCargandoProductos(false);
+    }, 600);
+
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, []);
 
   // ======================================================
   // ESTADÍSTICAS
@@ -117,6 +150,24 @@ const useStock = () => {
   );
 
   // ======================================================
+  // DETALLE DE PRODUCTO
+  // ======================================================
+
+  const abrirDetalleProducto = (
+    producto: Producto,
+    desdeReposicion = false
+  ) => {
+    setProductoSeleccionado({
+      producto,
+      desdeReposicion,
+    });
+  };
+
+  const cerrarDetalleProducto = () => {
+    setProductoSeleccionado(null);
+  };
+
+  // ======================================================
   // EFECTOS DE PAGINACIÓN
   // ======================================================
 
@@ -146,6 +197,7 @@ const useStock = () => {
     productos,
     productosPagina,
     productosFiltrados,
+    cargandoProductos,
 
     // Búsqueda
     busqueda,
@@ -170,9 +222,14 @@ const useStock = () => {
     desde,
     hasta,
 
-    // Modal
+    // Modal nuevo producto
     mostrarNuevoProducto,
     setMostrarNuevoProducto,
+
+    // Detalle de producto
+    productoSeleccionado,
+    abrirDetalleProducto,
+    cerrarDetalleProducto,
   };
 };
 

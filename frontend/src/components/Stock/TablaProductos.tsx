@@ -6,13 +6,17 @@ import "./Estilos/tablaProductos.css";
 interface TablaProductosProps {
   productos: Producto[];
   busqueda: string;
+  cargandoProductos: boolean;
   onLimpiarBusqueda: () => void;
+  onProductoClick: (producto: Producto) => void;
 }
 
 const TablaProductos = ({
   productos,
   busqueda,
+  cargandoProductos,
   onLimpiarBusqueda,
+  onProductoClick,
 }: TablaProductosProps) => {
   const FILAS_POR_PAGINA = 10;
 
@@ -38,12 +42,54 @@ const TablaProductos = ({
         </thead>
 
         <tbody>
-          {productos.length > 0 ? (
+          {cargandoProductos ? (
+            Array.from({ length: FILAS_POR_PAGINA }).map(
+              (_, index) => (
+                <tr
+                  key={`skeleton-${index}`}
+                  className="tabla-productos-skeleton-row"
+                >
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--codigo" />
+                  </td>
+
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--producto" />
+                  </td>
+
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--marca" />
+                  </td>
+
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--rubro" />
+                  </td>
+
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--stock" />
+                  </td>
+
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--unidad" />
+                  </td>
+
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--venta" />
+                  </td>
+
+                  <td>
+                    <div className="tabla-productos-skeleton tabla-productos-skeleton--estado" />
+                  </td>
+                </tr>
+              )
+            )
+          ) : productos.length > 0 ? (
             <>
               {productos.map((producto) => (
                 <ProductoStockRow
                   key={producto.id}
                   producto={producto}
+                  onClick={onProductoClick}
                 />
               ))}
 
@@ -65,7 +111,7 @@ const TablaProductos = ({
                 className="tabla-productos-vacia"
               >
                 <div>
-                  <IconoBusqueda />
+                  <IconoBusqueda size="small" />
 
                   <strong>
                     No encontramos ese producto

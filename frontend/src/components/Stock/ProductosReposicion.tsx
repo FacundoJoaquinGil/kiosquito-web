@@ -6,14 +6,16 @@ import { necesitaReposicion } from "../../utils/stockUtils";
 interface ProductosReposicionProps {
   productos: Producto[];
   onVerTodos: () => void;
+  onProductoClick: (producto: Producto) => void;
 }
 
 const ProductosReposicion = ({
   productos,
   onVerTodos,
+  onProductoClick,
 }: ProductosReposicionProps) => {
   const productosReposicion = productos
-  .filter((producto) => necesitaReposicion(producto))
+    .filter((producto) => necesitaReposicion(producto))
     .sort((a, b) => {
       // Primero los que están sin stock
       if (a.stockActual === 0 && b.stockActual !== 0) {
@@ -32,19 +34,15 @@ const ProductosReposicion = ({
     return null;
   }
 
-  const productosVisibles =
-    productosReposicion.slice(0, 6);
+  const productosVisibles = productosReposicion.slice(0, 6);
 
-  const hayMasProductos =
-    productosReposicion.length > 6;
+  const hayMasProductos = productosReposicion.length > 6;
 
   return (
     <section className="productos-reposicion">
       <div className="reposicion-header">
         <div>
-          <h2>
-            Productos que necesitan reposición
-          </h2>
+          <h2>Productos que necesitan reposición</h2>
 
           <p>
             Revisá estos productos para mantener
@@ -66,13 +64,13 @@ const ProductosReposicion = ({
 
       <div className="reposicion-lista">
         {productosVisibles.map((producto) => {
-          const sinStock =
-            producto.stockActual === 0;
+          const sinStock = producto.stockActual === 0;
 
           return (
             <div
               key={producto.id}
               className="reposicion-producto"
+              onClick={() => onProductoClick(producto)}
             >
               <div
                 className={`reposicion-indicador ${
@@ -83,9 +81,7 @@ const ProductosReposicion = ({
               />
 
               <div className="reposicion-info">
-                <strong>
-                  {producto.nombre}
-                </strong>
+                <strong>{producto.nombre}</strong>
 
                 <span
                   className={

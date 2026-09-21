@@ -9,15 +9,19 @@ import "./Estilos/productoStockRow.css";
 
 interface ProductoStockRowProps {
   producto: Producto;
+  onClick: (producto: Producto) => void;
 }
 
 const ProductoStockRow = ({
   producto,
+  onClick,
 }: ProductoStockRowProps) => {
   const estado = obtenerEstadoStock(producto);
 
   return (
-    <tr className="producto-stock-row">
+    <tr className="producto-stock-row"
+      onClick={() => onClick(producto)}
+    >
 
       {/* CÓDIGO */}
       <td>
