@@ -39,8 +39,7 @@ const ModalDetalleProducto = ({
                 type="button"
                 className="modal-detalle-editar"
                 onClick={() => {
-                  // Más adelante abrimos el formulario de edición
-                }}
+               }}
                 aria-label="Editar producto"
                 title="Editar producto"
               >
