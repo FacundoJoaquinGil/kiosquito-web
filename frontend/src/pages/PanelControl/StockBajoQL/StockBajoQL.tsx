@@ -50,26 +50,27 @@ const StockBajoQL = () => {
     <div className="dashboard-card">
       <header className="dashboard-card-header">
         <div className="dashboard-card-title">
-          <div className="stock-header">
+          <div className="stock-bajo-ql-header">
             <img
               src={advertencia}
               alt="Advertencia"
-              className="stock-header-icon"
+              className="stock-bajo-ql-header-icon"
             />
 
-            <div className="stock-header-text">
+            <div className="stock-bajo-ql-header-text">
               <h2>Stock bajo</h2>
               <p>Productos por reponer</p>
             </div>
           </div>
         </div>
 
-        <div className="stockBajo-btn-body">
+        <div className="stock-bajo-ql-actions">
           <NavLink to="/stock" className="dashboard-card-action">
             <span>Ver todo</span>
             <img src={mas} alt="" />
           </NavLink>
-          <div className="cantidadStock">
+
+          <div className="stock-bajo-ql-cantidad">
             {cantidadStock} {cantidadStock === 1 ? "Producto" : "Productos"}
           </div>
         </div>
@@ -78,11 +79,14 @@ const StockBajoQL = () => {
       <ul className="dashboard-list">
         {loading ? (
           Array.from({ length: 6 }).map((_, index) => (
-            <li key={index} className="dashboard-list-item stock-item">
-              <div className="stock-content">
+            <li
+              key={index}
+              className="dashboard-list-item stock-bajo-ql-item"
+            >
+              <div className="stock-bajo-ql-content">
                 <div className="skeleton skeleton-title"></div>
 
-                <div className="stock-info">
+                <div className="stock-bajo-ql-info">
                   <div className="skeleton skeleton-bar"></div>
                   <div className="skeleton skeleton-stock"></div>
                 </div>
@@ -90,7 +94,7 @@ const StockBajoQL = () => {
             </li>
           ))
         ) : productosStockBajo.length === 0 ? (
-          <li className="stock-vacio">
+          <li className="stock-bajo-ql-vacio">
             <p>No hay productos con stock bajo...</p>
           </li>
         ) : (
@@ -98,14 +102,19 @@ const StockBajoQL = () => {
             const estado = obtenerEstadoStock(producto.stock);
 
             return (
-              <li key={producto.id} className="dashboard-list-item stock-item">
-                <div className="stock-content">
-                  <span className="producto-nombre">{producto.producto}</span>
+              <li
+                key={producto.id}
+                className="dashboard-list-item stock-bajo-ql-item"
+              >
+                <div className="stock-bajo-ql-content">
+                  <span className="stock-bajo-ql-producto-nombre">
+                    {producto.producto}
+                  </span>
 
-                  <div className="stock-info">
-                    <div className="barra">
+                  <div className="stock-bajo-ql-info">
+                    <div className="stock-bajo-ql-barra">
                       <div
-                        className="barra-progreso"
+                        className="stock-bajo-ql-barra-progreso"
                         style={{
                           width: estado.width,
                           backgroundColor: estado.color,
@@ -113,7 +122,9 @@ const StockBajoQL = () => {
                       />
                     </div>
 
-                    <span className="stock-texto">{producto.stock}</span>
+                    <span className="stock-bajo-ql-stock-texto">
+                      {producto.stock}
+                    </span>
                   </div>
                 </div>
               </li>
