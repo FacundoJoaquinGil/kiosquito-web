@@ -1,0 +1,60 @@
+.icono-busqueda {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
+
+  border-radius: 50%;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+
+  animation: pulse var(--transition-slow) var(--ease-bounce);
+}
+
+.icono-busqueda--normal {
+  width: 64px;
+  height: 64px;
+}
+
+.icono-busqueda--small {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.icono-busqueda span {
+  display: inline-block;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+
+  transform-style: preserve-3d;
+  animation: lupa-giro 5s ease-in-out infinite;
+}
+
+.icono-busqueda--small span {
+  font-size: 32px;
+}
+
+/* ======================================================
+   ANIMACIÓN LUPA
+====================================================== */
+
+@keyframes lupa-giro {
+  0% {
+    transform: rotateY(0deg);
+  }
+
+  15% {
+    transform: rotateY(180deg);
+  }
+
+  30% {
+    transform: rotateY(360deg);
+  }
+
+  100% {
+    transform: rotateY(360deg);
+  }
+}

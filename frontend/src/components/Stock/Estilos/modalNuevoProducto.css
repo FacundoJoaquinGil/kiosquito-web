@@ -1,0 +1,320 @@
+/* =====================================================
+   OVERLAY
+===================================================== */
+
+.modal-overlay {
+  position: fixed;
+
+  inset: 0;
+
+  z-index: 1000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(31, 41, 55, 0.38);
+
+  backdrop-filter: blur(1px);
+
+  animation: modalOverlayIn 0.2s ease;
+}
+
+
+/* =====================================================
+   MODAL
+===================================================== */
+
+.modal-nuevo-producto {
+  width: 100%;
+  max-width: 530px;
+  max-height: calc(100vh - 40px);
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--background-secondary);
+
+  border: 1px solid var(--border-color);
+
+  border-radius: 13px;
+
+  box-shadow:
+    0 15px 35px rgba(0, 0, 0, 0.16);
+
+  overflow: hidden;
+
+  animation: modalIn 0.2s ease;
+}
+
+
+/* =====================================================
+   HEADER
+===================================================== */
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  padding: 13px 15px 10px;
+
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header span {
+  display: block;
+
+  margin-bottom: 3px;
+
+  font-size: 8px;
+
+  color: var(--color-primary);
+}
+
+.modal-header h2 {
+  margin: 0;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  color: var(--text-primary);
+}
+
+.modal-cerrar {
+  width: 25px;
+  height: 25px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+
+  background: transparent;
+
+  color: var(--text-secondary);
+
+  font-size: 20px;
+
+  line-height: 1;
+
+  cursor: pointer;
+
+  border-radius: 5px;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.modal-cerrar:hover {
+  background: var(--background-hover);
+
+  color: var(--text-primary);
+}
+
+
+/* =====================================================
+   FORMULARIO
+===================================================== */
+
+.producto-form {
+  display: flex;
+  flex-direction: column;
+
+  min-height: 0;
+
+  overflow: hidden;
+}
+
+.form-grid {
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: 8px;
+
+  padding: 12px 15px;
+
+  overflow-y: auto;
+}
+
+
+/* =====================================================
+   GRUPOS
+===================================================== */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+
+  gap: 4px;
+
+  min-width: 0;
+}
+
+.form-group--full {
+  grid-column: 1 / -1;
+}
+
+.form-group label {
+  font-size: 8px;
+  font-weight: 600;
+
+  color: var(--text-primary);
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  height: 29px;
+
+  padding: 0 9px;
+
+  border: 1px solid #cbdde6;
+
+  border-radius: 7px;
+
+  outline: none;
+
+  background: var(--background-secondary);
+
+  color: var(--text-primary);
+
+  font-family: inherit;
+  font-size: 8px;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.form-group input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--border-focus);
+
+  box-shadow:
+    0 0 0 2px var(--color-primary-bg);
+}
+
+
+/* =====================================================
+   FOOTER
+===================================================== */
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 7px;
+
+  padding: 10px 15px;
+
+  border-top: 1px solid var(--border-color);
+}
+
+.modal-btn {
+  height: 31px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 4px;
+
+  padding: 0 12px;
+
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 8px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.modal-btn--cancelar {
+  border: 1px solid var(--border-hover);
+
+  background: var(--background-secondary);
+
+  color: var(--text-primary);
+}
+
+.modal-btn--cancelar:hover {
+  background: var(--background-hover);
+}
+
+.modal-btn--guardar {
+  border: 1px solid var(--color-primary);
+
+  background: var(--color-primary);
+
+  color: var(--text-terciary);
+}
+
+.modal-btn--guardar:hover {
+  background: var(--color-primary-hover);
+}
+
+
+/* =====================================================
+   ANIMACIONES
+===================================================== */
+
+@keyframes modalOverlayIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 600px) {
+  .modal-overlay {
+    padding: 10px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-group--full {
+    grid-column: auto;
+  }
+
+  .modal-nuevo-producto {
+    max-height: calc(100vh - 20px);
+  }
+}

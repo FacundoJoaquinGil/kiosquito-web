@@ -1,0 +1,380 @@
+.tabla-productos-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--background-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+/* ================================
+   TABLA
+================================ */
+
+.tabla-productos {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+/* ================================
+   COLUMNAS
+================================ */
+
+.tabla-productos th:nth-child(1) {
+  width: 14%;
+}
+
+.tabla-productos th:nth-child(2) {
+  width: 22%;
+}
+
+.tabla-productos th:nth-child(3) {
+  width: 13%;
+}
+
+.tabla-productos th:nth-child(4) {
+  width: 11%;
+}
+
+.tabla-productos th:nth-child(5) {
+  width: 9%;
+}
+
+.tabla-productos th:nth-child(6) {
+  width: 10%;
+}
+
+.tabla-productos th:nth-child(7) {
+  width: 10%;
+}
+
+.tabla-productos th:nth-child(8) {
+  width: 11%;
+}
+
+/* ================================
+   HEADER
+================================ */
+
+.tabla-productos thead {
+  background: #eef7fb;
+}
+
+.tabla-productos th {
+  height: 42px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ================================
+   FILAS
+================================ */
+
+.producto-stock-row {
+  height: 58px;
+  background: var(--background-secondary);
+  transition: background 0.15s ease;
+}
+
+.producto-stock-row:hover {
+  background: var(--background-hover);
+}
+
+.producto-stock-row td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+  overflow: hidden;
+  color: var(--text-secondary);
+}
+
+.producto-stock-row:last-child td {
+  border-bottom: none;
+}
+
+/* ================================
+   CÓDIGO
+================================ */
+
+.producto-codigo {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ================================
+   PRODUCTO
+================================ */
+
+.producto-nombre-container {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.producto-nombre {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.producto-vencimiento {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ================================
+   DATOS
+================================ */
+
+.producto-dato {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ================================
+   STOCK
+================================ */
+
+.producto-stock {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* ================================
+   PRECIO VENTA
+================================ */
+
+.producto-precio-venta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+/* ================================
+   ESTADO
+================================ */
+
+.producto-estado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.producto-estado--stock-normal {
+  background: #e5f2f8;
+  color: var(--text-primary);
+}
+
+.producto-estado--stock-bajo {
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+}
+
+.producto-estado--sin-stock {
+  background: var(--background-danger);
+  color: var(--danger);
+}
+
+/* ================================
+   VACÍO
+================================ */
+
+.tabla-productos-vacia {
+  height: 220px;
+  text-align: center;
+}
+
+.tabla-productos-vacia > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tabla-productos-vacia span {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+  border-radius: 50%;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  font-size: 20px;
+}
+
+.tabla-productos-vacia strong {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.tabla-productos-vacia p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.producto-stock-row--vacia {
+  height: 54px;
+  background: var(--background-secondary);
+}
+
+.producto-stock-row--vacia td {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.producto-stock-row--vacia:last-child td {
+  border-bottom: none;
+}
+
+
+.btn-limpiar-busqueda {
+  margin-top: 1.25rem;
+  padding: .65rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: .75rem;
+  background: var(--background-secondary);
+  color: var(--text-primary);
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.btn-limpiar-busqueda:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+/* =========================================================
+   SKELETON DE PRODUCTOS
+========================================================= */
+
+.tabla-productos-skeleton-row {
+  height: 58px;
+  pointer-events: none;
+}
+
+.tabla-productos-skeleton-row td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+/* Bloques */
+
+.tabla-productos-skeleton {
+  height: 14px;
+  border-radius: 6px;
+  background: var(--background-hover);
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/* Código */
+
+.tabla-productos-skeleton--codigo {
+  width: 75%;
+  max-width: 95px;
+}
+
+/* Producto */
+
+.tabla-productos-skeleton--producto {
+  width: 80%;
+  max-width: 170px;
+}
+
+/* Marca */
+
+.tabla-productos-skeleton--marca {
+  width: 70%;
+  max-width: 90px;
+}
+
+/* Rubro */
+
+.tabla-productos-skeleton--rubro {
+  width: 65%;
+  max-width: 75px;
+}
+
+/* Stock */
+
+.tabla-productos-skeleton--stock {
+  width: 32px;
+}
+
+/* Unidad */
+
+.tabla-productos-skeleton--unidad {
+  width: 60%;
+  max-width: 65px;
+}
+
+/* Venta */
+
+.tabla-productos-skeleton--venta {
+  width: 65%;
+  max-width: 75px;
+}
+
+/* Estado */
+
+.tabla-productos-skeleton--estado {
+  width: 80%;
+  max-width: 90px;
+}
+
+/* Animación suave */
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}

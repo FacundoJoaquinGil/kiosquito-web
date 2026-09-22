@@ -1,5 +1,5 @@
 import lupa from "../../assets/images/lupa.svg";
-import "./BuscadorRegistro.css";
+import "./Estilos/BuscadorRegistro.css";
 
 interface BuscadorRegistroProps {
   busqueda: string;
