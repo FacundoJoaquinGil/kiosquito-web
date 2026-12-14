@@ -1,0 +1,62 @@
+name: Escritorio
+
+on:
+  push:
+    branches: ['desktop/**']
+    paths: ['desktop/**', '.github/workflows/escritorio.yml']
+  pull_request:
+    paths: ['desktop/**', '.github/workflows/escritorio.yml']
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  verificar:
+    name: Tipos, lint, pruebas y prueba de punta a punta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Prueba de humo con el runtime clásico (Electron 22, Node 16)
+        run: npm run test:clasico
+      - name: Punta a punta con Electron actual
+        run: xvfb-run -a node scripts/e2e-humo.mjs
+      - name: Punta a punta con Electron 22
+        run: xvfb-run -a node scripts/e2e-humo.mjs --clasico
+
+  instaladores:
+    name: Instalador ${{ matrix.variante }} ${{ matrix.arch }}
+    needs: verificar
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variante: moderno, arch: x64 }
+          - { variante: clasico, arch: x64 }
+          - { variante: clasico, arch: ia32 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run empaquetar -- ${{ matrix.variante }} --arch ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kiosquito-${{ matrix.variante }}-${{ matrix.arch }}
+          path: desktop/release/${{ matrix.variante }}-${{ matrix.arch }}/*.exe
+          if-no-files-found: error

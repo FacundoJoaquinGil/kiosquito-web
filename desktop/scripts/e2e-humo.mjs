@@ -1,0 +1,150 @@
+/**
+ * Prueba de punta a punta de la base técnica (requiere pantalla; en Linux, usar xvfb-run).
+ *
+ *   npm run build && node scripts/e2e-humo.mjs [ruta-del-ejecutable-electron]
+ *
+ * Abre la aplicación compilada dos veces con una carpeta de datos temporal:
+ *   1. Primera apertura: la interfaz carga por app://, el preload expone window.kiosquito,
+ *      el IPC responde y la base queda en la versión de esquema esperada.
+ *   2. Se cierra la ventana normalmente; la segunda apertura debe informar cierre normal.
+ * Guarda una captura de la pantalla en .tmp/diagnostico.png.
+ */
+import { spawn } from 'node:child_process';
+import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const clasico = process.argv.includes('--clasico');
+
+/**
+ * Con --clasico se usa Electron 22 y una copia de dist/ dentro de runtimes/clasico,
+ * para que el proceso principal cargue better-sqlite3 9.6 como en el instalador clásico.
+ */
+let ejecutable = require('electron');
+let carpetaApp = raiz;
+if (clasico) {
+  const { carpetaClasica, prepararRuntimeClasico } = await import('./runtime-clasico.mjs');
+  ejecutable = prepararRuntimeClasico();
+  carpetaApp = join(carpetaClasica, '.tmp', 'app');
+  rmSync(carpetaApp, { recursive: true, force: true });
+  mkdirSync(carpetaApp, { recursive: true });
+  cpSync(join(raiz, 'dist'), join(carpetaApp, 'dist'), { recursive: true });
+  writeFileSync(join(carpetaApp, 'package.json'), JSON.stringify({ name: 'kiosquito-e2e', main: 'dist/main/index.cjs' }));
+}
+const datos = mkdtempSync(join(tmpdir(), 'kiosquito-e2e-'));
+const PUERTO = 9333;
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function conectar() {
+  for (let intento = 0; intento < 60; intento++) {
+    try {
+      const paginas = await (await fetch(`http://127.0.0.1:${PUERTO}/json`)).json();
+      const pagina = paginas.find((p) => p.type === 'page');
+      if (pagina) return pagina;
+    } catch {
+      // Todavía no levantó.
+    }
+    await esperar(500);
+  }
+  throw new Error('La aplicación no abrió una ventana en 30 segundos');
+}
+
+function clienteCdp(url) {
+  const ws = new WebSocket(url);
+  let id = 0;
+  const pendientes = new Map();
+  ws.onmessage = (evento) => {
+    const mensaje = JSON.parse(evento.data);
+    if (mensaje.id && pendientes.has(mensaje.id)) {
+      pendientes.get(mensaje.id)(mensaje);
+      pendientes.delete(mensaje.id);
+    }
+  };
+  const listo = new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = () => reject(new Error('No se pudo conectar con la ventana'));
+  });
+  ws.onclose = () => {
+    for (const responder of pendientes.values()) responder({ cerrado: true });
+    pendientes.clear();
+  };
+  const enviar = async (method, params = {}) => {
+    await listo;
+    const actual = ++id;
+    ws.send(JSON.stringify({ id: actual, method, params }));
+    return Promise.race([
+      new Promise((resolve) => pendientes.set(actual, resolve)),
+      esperar(8000).then(() => ({ vencido: method })),
+    ]);
+  };
+  const evaluar = async (expression) =>
+    (await enviar('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result?.result?.value;
+  return { enviar, evaluar, cerrar: () => ws.close() };
+}
+
+async function abrirYLeer(capturar) {
+  const app = spawn(ejecutable, [carpetaApp, `--remote-debugging-port=${PUERTO}`, '--no-sandbox'], {
+    env: { ...process.env, KIOSQUITO_DATOS: datos, KIOSQUITO_URL_DEV: undefined },
+    stdio: 'inherit',
+  });
+  const termino = new Promise((resolve) => app.on('exit', resolve));
+  try {
+    const pagina = await conectar();
+    const cdp = clienteCdp(pagina.webSocketDebuggerUrl);
+
+    let texto = '';
+    for (let intento = 0; intento < 40 && !texto.includes('Versión del esquema'); intento++) {
+      await esperar(250);
+      texto = (await cdp.evaluar('document.body.innerText')) ?? '';
+    }
+    const info = await cdp.evaluar('window.kiosquito.sistema.info()');
+    const nodeExpuesto = await cdp.evaluar("typeof require !== 'undefined' || typeof process !== 'undefined'");
+    const ipcExpuesto = await cdp.evaluar("typeof window.kiosquito.ipcRenderer !== 'undefined'");
+
+    if (capturar) {
+      const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
+      mkdirSync(join(raiz, '.tmp'), { recursive: true });
+      writeFileSync(join(raiz, '.tmp', 'diagnostico.png'), Buffer.from(captura.result.data, 'base64'));
+    }
+
+    await cdp.evaluar('window.close()');
+    cdp.cerrar();
+    await Promise.race([termino, esperar(10000)]);
+    return { url: pagina.url, texto, info, nodeExpuesto, ipcExpuesto };
+  } finally {
+    if (app.exitCode === null) app.kill();
+  }
+}
+
+function verificar(condicion, mensaje) {
+  if (!condicion) throw new Error(`FALLÓ: ${mensaje}`);
+  console.log(`  ✓ ${mensaje}`);
+}
+
+try {
+  console.log('Primera apertura');
+  const primera = await abrirYLeer(true);
+  verificar(primera.url.startsWith('app://kiosquito/'), `la interfaz se sirve por app:// (${primera.url})`);
+  verificar(primera.texto.includes('Kiosquito'), 'la pantalla de diagnóstico se muestra');
+  verificar(primera.info?.ok === true, 'window.kiosquito.sistema.info() responde por IPC');
+  verificar(primera.info?.datos.base.versionEsquema >= 1, `la base quedó migrada (esquema ${primera.info?.datos.base.versionEsquema})`);
+  verificar(primera.nodeExpuesto === false, 'la interfaz no tiene acceso a require ni a process');
+  verificar(primera.ipcExpuesto === false, 'la interfaz no tiene acceso a ipcRenderer');
+
+  console.log('Segunda apertura');
+  const segunda = await abrirYLeer(false);
+  verificar(segunda.info?.datos.base.cierreAnteriorLimpio === true, 'el cierre anterior se registró como normal');
+  verificar(segunda.info?.datos.arranqueMs > 0, `tiempo de inicio medido: ${segunda.info?.datos.arranqueMs} ms`);
+
+  console.log(`\nPrueba de punta a punta: OK · Electron ${segunda.info.datos.versiones.electron} · SQLite ${segunda.info.datos.versiones.sqlite}`);
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  rmSync(datos, { recursive: true, force: true });
+}

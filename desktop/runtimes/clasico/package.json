@@ -1,0 +1,11 @@
+{
+  "name": "kiosquito-runtime-clasico",
+  "private": true,
+  "description": "Versiones fijadas para el instalador clásico (Windows 7/8 y 32 bits). No modificar sin probar en Windows 7.",
+  "dependencies": {
+    "better-sqlite3": "9.6.0"
+  },
+  "devDependencies": {
+    "electron": "22.3.27"
+  }
+}
