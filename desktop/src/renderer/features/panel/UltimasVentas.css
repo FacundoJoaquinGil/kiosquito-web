@@ -69,3 +69,17 @@
     width: 70px;
     height: 18px;
 }
+/* Escritorio: el detalle se recorta con "…" y el importe siempre queda visible. */
+.registro-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.registro-info span {
+  width: auto;
+}
+
+.registro-total {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

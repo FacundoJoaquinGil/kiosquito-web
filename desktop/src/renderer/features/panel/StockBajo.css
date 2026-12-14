@@ -186,3 +186,23 @@
   height: auto;
   padding: 0.3rem 0.75rem;
 }
+
+.stock-bajo-ql-header-text h2 {
+  white-space: nowrap;
+}
+
+.stock-bajo-ql-header-text p {
+  white-space: nowrap;
+}
+
+.stock-bajo-ql-stock-texto {
+  min-width: 64px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Si el encabezado no entra en una línea, los botones pasan abajo en lugar de cortarse. */
+.dashboard-card-header {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}

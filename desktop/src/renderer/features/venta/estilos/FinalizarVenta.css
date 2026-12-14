@@ -289,3 +289,29 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Escritorio: lista vertical con la tecla de cada medio de pago. */
+.finalizar-metodos {
+  grid-template-columns: 1fr;
+}
+
+.finalizar-metodo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px;
+  text-align: left;
+}
+
+.finalizar-metodo-tecla {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 12px;
+  opacity: 0.7;
+}

@@ -212,3 +212,42 @@
     grid-template-columns: 1fr;
   }
 }
+/* ======================================================
+   ESCRITORIO: ajustes con datos reales
+====================================================== */
+
+/* Encabezado, buscador y categorías nunca se aplastan. */
+.ventas-header,
+.ventas-buscador,
+.ventas-categorias {
+  flex-shrink: 0;
+}
+
+/* Categorías en una sola fila desplazable: más lugar para los productos. */
+.ventas-categorias {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 16px var(--pagina-margen, 32px) 8px;
+}
+
+.ventas-categorias::-webkit-scrollbar {
+  height: 6px;
+}
+
+.ventas-categorias::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 20px;
+}
+
+.categoria-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Las tarjetas ocupan todo el ancho disponible y cada fila mide lo que su contenido. */
+.productos-grid {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  padding: 16px var(--pagina-margen, 32px) var(--pagina-margen, 32px);
+}

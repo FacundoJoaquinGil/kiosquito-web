@@ -9,7 +9,9 @@ export function coincide(busqueda: string, ...campos: Array<string | null | unde
   return campos.some((campo) => campo != null && normalizar(campo).includes(buscado));
 }
 
-/** "14:32" a partir de una fecha ISO, en la hora local del equipo. */
+const FORMATO_HORA = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** "14:32" (24 horas) a partir de una fecha ISO, en la hora local del equipo. */
 export function horaCorta(fechaIso: string): string {
-  return new Date(fechaIso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  return FORMATO_HORA.format(new Date(fechaIso));
 }

@@ -22,7 +22,7 @@ export default function FinalizarVenta({ metodoPago, total, onCambiarMetodo, onV
       <div className="finalizar-venta-seccion">
         <h4>Método de pago</h4>
         <div className="finalizar-metodos" role="radiogroup" aria-label="Método de pago">
-          {METODOS_PAGO.map((metodo) => (
+          {METODOS_PAGO.map((metodo, indice) => (
             <button
               key={metodo}
               type="button"
@@ -31,6 +31,9 @@ export default function FinalizarVenta({ metodoPago, total, onCambiarMetodo, onV
               className={metodoPago === metodo ? 'finalizar-metodo activo' : 'finalizar-metodo'}
               onClick={() => onCambiarMetodo(metodo)}
             >
+              <span className="finalizar-metodo-tecla" aria-hidden="true">
+                {indice + 1}
+              </span>
               <span>{NOMBRE_METODO_PAGO[metodo]}</span>
             </button>
           ))}

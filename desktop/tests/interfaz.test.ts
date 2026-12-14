@@ -4,7 +4,7 @@ import type { Producto } from '../src/shared/modelos';
 import { cantidadArticulos, puedeAumentar, reducirCarrito, totalCarrito, type LineaCarrito } from '../src/renderer/features/venta/carrito';
 import { esStockBajo, estaSinStock, obtenerEstadoStock, productosAReponer } from '../src/renderer/features/productos/estadoStock';
 import { obtenerPaginasVisibles, paginaValida, paginar, totalDePaginas } from '../src/renderer/ui/paginacion';
-import { coincide, normalizar } from '../src/renderer/ui/texto';
+import { coincide, horaCorta, normalizar } from '../src/renderer/ui/texto';
 
 function producto(parcial: Partial<Producto> & Pick<Producto, 'id'>): Producto {
   return {
@@ -99,5 +99,12 @@ describe('búsqueda', () => {
     expect(coincide('ALFA', null, 'alfajor')).toBe(true);
     expect(coincide('xyz', 'alfajor')).toBe(false);
     expect(coincide('', 'cualquiera')).toBe(true);
+  });
+
+  it('muestra la hora en formato de 24 horas', () => {
+    const tarde = new Date(2026, 11, 14, 14, 5).toISOString();
+    const mediodia = new Date(2026, 11, 14, 12, 26).toISOString();
+    expect(horaCorta(tarde)).toBe('14:05');
+    expect(horaCorta(mediodia)).toBe('12:26');
   });
 });
