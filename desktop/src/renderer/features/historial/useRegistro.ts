@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { MovimientoRegistro } from '../../../shared/modelos';
 import { listarMovimientosDelDia } from '../../api/fuentes';
 import { useDatos } from '../../api/useDatos';
-import { paginaValida, paginar, totalDePaginas } from '../../ui/paginacion';
+import { paginaValida, paginar, totalDePaginas } from '../../ui/calculoPaginas';
 import { coincide } from '../../ui/texto';
 
 export const FILTROS_REGISTRO = ['Todos', 'Ventas', 'Ingresos', 'Egresos'] as const;

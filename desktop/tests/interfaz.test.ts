@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Producto } from '../src/shared/modelos';
 import { cantidadArticulos, puedeAumentar, reducirCarrito, totalCarrito, type LineaCarrito } from '../src/renderer/features/venta/carrito';
 import { esStockBajo, estaSinStock, obtenerEstadoStock, productosAReponer } from '../src/renderer/features/productos/estadoStock';
-import { obtenerPaginasVisibles, paginaValida, paginar, totalDePaginas } from '../src/renderer/ui/paginacion';
+import { obtenerPaginasVisibles, paginaValida, paginar, totalDePaginas } from '../src/renderer/ui/calculoPaginas';
 import { coincide, horaCorta, normalizar } from '../src/renderer/ui/texto';
 
 function producto(parcial: Partial<Producto> & Pick<Producto, 'id'>): Producto {

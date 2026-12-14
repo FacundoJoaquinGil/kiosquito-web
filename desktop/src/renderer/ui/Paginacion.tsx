@@ -1,4 +1,4 @@
-import { obtenerPaginasVisibles } from './paginacion';
+import { obtenerPaginasVisibles } from './calculoPaginas';
 import './Paginacion.css';
 
 interface PaginacionProps {
