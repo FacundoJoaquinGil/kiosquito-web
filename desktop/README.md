@@ -31,7 +31,7 @@ Todo el código se escribe para el entorno más viejo (Node 16.17, Chromium 108,
 | `npm run empaquetar -- clasico --arch x64` | Instalador para Windows 7/8 de 64 bits |
 | `npm run empaquetar -- clasico --arch ia32` | Instalador para Windows 7/8 de 32 bits |
 
-Los instaladores se generan en Windows (el CI lo hace en cada push a `desktop/**`). En Linux todo funciona salvo el último paso (NSIS), que requiere Wine.
+Los instaladores se generan en Windows (el CI lo hace en cada push a las ramas `kiosquito-desktop/**`). En Linux todo funciona salvo el último paso (NSIS), que requiere Wine.
 
 ## Estructura
 

@@ -2,7 +2,7 @@ name: Escritorio
 
 on:
   push:
-    branches: ['desktop/**']
+    branches: ['kiosquito-desktop/**']
     paths: ['desktop/**', '.github/workflows/escritorio.yml']
   pull_request:
     paths: ['desktop/**', '.github/workflows/escritorio.yml']
