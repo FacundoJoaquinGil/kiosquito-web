@@ -50,6 +50,38 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'acceso:cambiarContrasena': { rol: 'EMPLOYEE', nueva: '9999' },
   'acceso:recuperar': { codigo: 'XXXX-XXXX-XXXX-XXXX-XXXX', nueva: 'otra-clave-123' },
   'acceso:nuevoCodigo': { contrasena: CONTRASENA_PROPIETARIO },
+  'categorias:listar': undefined,
+  'categorias:crear': { nombre: 'Bebidas' },
+  'categorias:renombrar': { id: 1, nombre: 'Gaseosas' },
+  'categorias:eliminar': { id: 1 },
+  'productos:listar': undefined,
+  'productos:crear': {
+    nombre: 'Alfajor',
+    codigo: '',
+    descripcion: '',
+    categoriaId: null,
+    unidadVenta: 'UNIDAD',
+    precioCentavos: 120000,
+    stockMinimoMilesimas: null,
+    stockInicialMilesimas: 5000,
+  },
+  'productos:actualizar': {
+    id: 1,
+    nombre: 'Alfajor',
+    codigo: 'ALF',
+    descripcion: '',
+    categoriaId: null,
+    unidadVenta: 'UNIDAD',
+    precioCentavos: 1,
+    stockMinimoMilesimas: null,
+    activo: true,
+  },
+  'productos:eliminar': { id: 1 },
+  'productos:restaurar': { id: 1 },
+  'stock:movimientos': { productoId: 1 },
+  'stock:ingresar': { productoId: 1, cantidadMilesimas: 1000, nota: '' },
+  'stock:ajustar': { modo: 'CONTEO', productoId: 1, stockRealMilesimas: 0, nota: '' },
+  'stock:corregir': { movimientoId: 1, cantidadCorrectaMilesimas: 0, motivo: 'Cargado de más' },
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -237,8 +269,22 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
 
   it('hay canales exclusivos del propietario para probar', () => {
     expect(soloPropietario).toEqual(
-      expect.arrayContaining(['comercio:obtener', 'comercio:actualizar', 'acceso:cambiarContrasena', 'acceso:nuevoCodigo']),
+      expect.arrayContaining([
+        'comercio:obtener',
+        'comercio:actualizar',
+        'acceso:cambiarContrasena',
+        'acceso:nuevoCodigo',
+        'productos:crear',
+        'productos:actualizar',
+        'productos:eliminar',
+        'stock:ajustar',
+        'stock:corregir',
+      ]),
     );
+    // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.
+    for (const canal of ['productos:listar', 'categorias:listar', 'stock:movimientos', 'stock:ingresar'] as const) {
+      expect(soloPropietario).not.toContain(canal);
+    }
   });
 
   it.each(soloPropietario)('%s responde NO_AUTORIZADO con una entrada válida', async (canal) => {

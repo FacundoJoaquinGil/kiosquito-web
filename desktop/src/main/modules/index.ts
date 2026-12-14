@@ -11,7 +11,12 @@ import { ServicioAcceso } from './acceso/servicio';
 import { manejadoresComercio } from './comercio/canales';
 import { RepositorioComercio } from './comercio/repositorio';
 import { ServicioComercio } from './comercio/servicio';
+import { manejadoresProductos } from './productos/canales';
+import { RepositorioProductos } from './productos/repositorio';
+import { ServicioProductos } from './productos/servicio';
 import { manejadoresSistema } from './sistema/canales';
+import { manejadoresStock } from './stock/canales';
+import { ServicioStock } from './stock/servicio';
 import type { ServicioSistema } from './sistema/servicio';
 
 export interface OpcionesModulos {
@@ -27,9 +32,12 @@ export function crearManejadores(
 ): Manejadores {
   const repositorioComercio = new RepositorioComercio(base);
   const limite = new LimiteIntentos(opciones.ahora);
+  const repositorioProductos = new RepositorioProductos(base);
   return {
     ...manejadoresSistema(sistema),
     ...manejadoresComercio(new ServicioComercio(repositorioComercio, sesion)),
     ...manejadoresAcceso(new ServicioAcceso(repositorioComercio, sesion, limite)),
+    ...manejadoresProductos(new ServicioProductos(repositorioProductos)),
+    ...manejadoresStock(new ServicioStock(repositorioProductos)),
   };
 }

@@ -53,18 +53,22 @@ const FILAS: Fila[] = [
   ['7790990000370', 'Tarjeta SUBE (carga)', 'Varios', 0, 0, null],
 ];
 
+const CATEGORIAS_DEMO = [...new Set(FILAS.map((fila) => fila[2]))];
+
 export const PRODUCTOS_DEMO: Producto[] = FILAS.filter((fila) => fila[3] > 0).map(
   ([codigo, nombre, categoria, precio, stock, minimo, kg], indice) => ({
-    id: `demo-${indice + 1}`,
+    id: indice + 1,
     codigo,
     nombre,
     descripcion: null,
+    categoriaId: CATEGORIAS_DEMO.indexOf(categoria) + 1,
     categoria,
     unidadVenta: kg ? 'KG' : 'UNIDAD',
     precioCentavos: precio * 100,
     stockMilesimas: Math.round(stock * 1000),
     stockMinimoMilesimas: minimo === null ? null : Math.round(minimo * 1000),
     activo: true,
+    eliminado: false,
   }),
 );
 

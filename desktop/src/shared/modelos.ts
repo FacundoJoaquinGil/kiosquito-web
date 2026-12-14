@@ -6,19 +6,80 @@
 import type { UnidadVenta } from './dinero';
 
 export interface Producto {
-  id: string;
-  /** Código interno, único. */
+  id: number;
+  /** Código interno o de barras, único. El lector de códigos escribe este valor. */
   codigo: string;
   nombre: string;
   descripcion: string | null;
+  categoriaId: number | null;
   categoria: string | null;
   unidadVenta: UnidadVenta;
   /** Precio de venta por unidad o por kilo, en centavos. */
   precioCentavos: number;
+  /** Saldo de stock: siempre igual a la suma de sus movimientos. */
   stockMilesimas: number;
   /** Debajo de este stock el producto figura como "stock bajo". Null: sin aviso. */
   stockMinimoMilesimas: number | null;
+  /** Inactivo: sigue en el stock pero no se ofrece en la venta. */
   activo: boolean;
+  /** Dado de baja: tenía historial, así que no se borró. Se puede restaurar. */
+  eliminado: boolean;
+}
+
+export interface Categoria {
+  id: number;
+  nombre: string;
+  /** Productos (no dados de baja) que la usan. */
+  productos: number;
+}
+
+export const TIPOS_MOVIMIENTO_STOCK = [
+  'INGRESO',
+  'AJUSTE_MANUAL',
+  'VENTA',
+  'CORRECCION',
+  'DEVOLUCION',
+  'CANCELACION',
+] as const;
+export type TipoMovimientoStock = (typeof TIPOS_MOVIMIENTO_STOCK)[number];
+
+export const NOMBRE_MOVIMIENTO_STOCK: Record<TipoMovimientoStock, string> = {
+  INGRESO: 'Ingreso de mercadería',
+  AJUSTE_MANUAL: 'Ajuste',
+  VENTA: 'Venta',
+  CORRECCION: 'Corrección',
+  DEVOLUCION: 'Devolución',
+  CANCELACION: 'Cancelación de venta',
+};
+
+/** Motivos de ajuste manual. El texto queda guardado en el movimiento. */
+export const MOTIVOS_AJUSTE = {
+  CONTEO: 'Conteo de stock',
+  ROTURA_VENCIMIENTO: 'Rotura o vencimiento',
+  CONSUMO_PROPIO: 'Consumo propio',
+  ROBO_PERDIDA: 'Robo o pérdida',
+  OTRO: 'Otro',
+} as const;
+export type MotivoAjuste = keyof typeof MOTIVOS_AJUSTE;
+
+export interface MovimientoStock {
+  id: number;
+  productoId: number;
+  tipo: TipoMovimientoStock;
+  /** Con signo: positivo entra, negativo sale. */
+  cantidadMilesimas: number;
+  stockAnteriorMilesimas: number;
+  stockResultanteMilesimas: number;
+  motivo: string | null;
+  /** Para una corrección: el movimiento que corrige. */
+  referenciaId: number | null;
+  /**
+   * Para ingresos y ajustes: la cantidad que vale hoy, después de sus correcciones.
+   * Igual a cantidadMilesimas si nunca se corrigió.
+   */
+  cantidadEfectivaMilesimas: number | null;
+  rol: 'OWNER' | 'EMPLOYEE';
+  fecha: string;
 }
 
 export const METODOS_PAGO = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'] as const;

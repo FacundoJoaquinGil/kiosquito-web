@@ -17,6 +17,19 @@ export const CANALES = [
   'acceso:cambiarContrasena',
   'acceso:recuperar',
   'acceso:nuevoCodigo',
+  'categorias:listar',
+  'categorias:crear',
+  'categorias:renombrar',
+  'categorias:eliminar',
+  'productos:listar',
+  'productos:crear',
+  'productos:actualizar',
+  'productos:eliminar',
+  'productos:restaurar',
+  'stock:movimientos',
+  'stock:ingresar',
+  'stock:ajustar',
+  'stock:corregir',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

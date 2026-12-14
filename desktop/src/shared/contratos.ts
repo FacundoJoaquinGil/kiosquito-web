@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import type { Canal } from './canales';
+import type { Categoria, MotivoAjuste, MovimientoStock, Producto } from './modelos';
+import { MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
 import { MAXIMO_CONTRASENA, MINIMO_CONTRASENA, esCuitValido } from './validaciones';
 
@@ -84,6 +86,93 @@ export const esquemaRecuperacion = z.object({
 });
 
 /* ------------------------------------------------------------------ */
+/* Productos, categorías y stock                                       */
+/* ------------------------------------------------------------------ */
+
+/** Tope de cantidades: 100 millones de unidades o kilos. Evita desbordes y errores de tipeo groseros. */
+export const MAXIMO_MILESIMAS = 100_000_000_000;
+/** Tope de precios: $ 100.000 millones. */
+export const MAXIMO_CENTAVOS = 10_000_000_000_000;
+
+const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const milesimas = z.number().int().min(0).max(MAXIMO_MILESIMAS);
+const milesimasPositivas = z.number().int().positive().max(MAXIMO_MILESIMAS);
+const unidadVenta = z.enum(['UNIDAD', 'KG']);
+
+/** Códigos: letras, números y . _ - / (lo que escribe un lector de códigos o un código interno). */
+const codigoProducto = z
+  .string()
+  .trim()
+  .max(32)
+  .refine((valor) => valor === '' || /^[0-9A-Za-z._\-/]+$/.test(valor), 'Solo letras, números y . _ - /')
+  .transform((valor) => (valor === '' ? null : valor))
+  .nullable();
+
+const camposProducto = {
+  nombre: textoObligatorio(80),
+  /** Vacío o null: se genera un código interno. */
+  codigo: codigoProducto,
+  descripcion: textoOpcional(200),
+  categoriaId: id.nullable(),
+  unidadVenta,
+  precioCentavos: z.number().int().positive().max(MAXIMO_CENTAVOS),
+  stockMinimoMilesimas: milesimas.nullable(),
+};
+
+export const esquemaNuevoProducto = z.object({ ...camposProducto, stockInicialMilesimas: milesimas });
+export const esquemaEdicionProducto = z.object({ ...camposProducto, id, activo: z.boolean() });
+export type NuevoProducto = z.input<typeof esquemaNuevoProducto>;
+export type EdicionProducto = z.input<typeof esquemaEdicionProducto>;
+
+const nombreCategoria = textoObligatorio(40);
+const nota = textoOpcional(150);
+
+export const esquemaIngreso = z.object({ productoId: id, cantidadMilesimas: milesimasPositivas, nota });
+
+const motivosDiferencia = Object.keys(MOTIVOS_AJUSTE).filter((m) => m !== 'CONTEO') as [
+  Exclude<MotivoAjuste, 'CONTEO'>,
+  ...Exclude<MotivoAjuste, 'CONTEO'>[],
+];
+
+export const esquemaAjuste = z.discriminatedUnion('modo', [
+  /** Se contó la mercadería: el stock pasa a ser el contado. */
+  z.object({ modo: z.literal('CONTEO'), productoId: id, stockRealMilesimas: milesimas, nota }),
+  /** Se suma o se resta una cantidad por un motivo. */
+  z
+    .object({
+      modo: z.literal('DIFERENCIA'),
+      productoId: id,
+      cantidadMilesimas: z.number().int().min(-MAXIMO_MILESIMAS).max(MAXIMO_MILESIMAS).refine((v) => v !== 0, 'No puede ser cero'),
+      motivo: z.enum(motivosDiferencia),
+      nota,
+    })
+    .refine((ajuste) => ajuste.motivo !== 'OTRO' || ajuste.nota !== null, {
+      message: 'Explicá el motivo',
+      path: ['nota'],
+    }),
+]);
+export type Ajuste = z.input<typeof esquemaAjuste>;
+
+export const esquemaCorreccion = z.object({
+  movimientoId: id,
+  /** Cuánto debió ser el movimiento. 0 anula un ingreso cargado por error. */
+  cantidadCorrectaMilesimas: z.number().int().min(-MAXIMO_MILESIMAS).max(MAXIMO_MILESIMAS),
+  motivo: textoObligatorio(150),
+});
+
+export const esquemaConsultaMovimientos = z.object({
+  productoId: id,
+  /** Para paginar hacia atrás: movimientos con id menor a este. */
+  antesDe: id.optional(),
+  limite: z.number().int().min(1).max(100).default(30),
+});
+
+export interface PaginaMovimientos {
+  movimientos: MovimientoStock[];
+  hayMas: boolean;
+}
+
+/* ------------------------------------------------------------------ */
 /* Tipos de salida                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -122,6 +211,19 @@ export interface MapaApi {
   'acceso:cambiarContrasena': { entrada: CambioContrasena; salida: null };
   'acceso:recuperar': { entrada: z.input<typeof esquemaRecuperacion>; salida: CodigoRecuperacion };
   'acceso:nuevoCodigo': { entrada: z.input<typeof esquemaNuevoCodigo>; salida: CodigoRecuperacion };
+  'categorias:listar': { entrada: void; salida: Categoria[] };
+  'categorias:crear': { entrada: { nombre: string }; salida: Categoria };
+  'categorias:renombrar': { entrada: { id: number; nombre: string }; salida: Categoria };
+  'categorias:eliminar': { entrada: { id: number }; salida: null };
+  'productos:listar': { entrada: void; salida: Producto[] };
+  'productos:crear': { entrada: NuevoProducto; salida: Producto };
+  'productos:actualizar': { entrada: EdicionProducto; salida: Producto };
+  'productos:eliminar': { entrada: { id: number }; salida: { resultado: 'ELIMINADO' | 'DADO_DE_BAJA' } };
+  'productos:restaurar': { entrada: { id: number }; salida: Producto };
+  'stock:movimientos': { entrada: z.input<typeof esquemaConsultaMovimientos>; salida: PaginaMovimientos };
+  'stock:ingresar': { entrada: z.input<typeof esquemaIngreso>; salida: Producto };
+  'stock:ajustar': { entrada: Ajuste; salida: Producto };
+  'stock:corregir': { entrada: z.input<typeof esquemaCorreccion>; salida: Producto };
 }
 
 /* ------------------------------------------------------------------ */
@@ -148,6 +250,20 @@ export const CONTRATOS = {
   'acceso:cambiarContrasena': { entrada: esquemaCambioContrasena, acceso: SOLO_PROPIETARIO },
   'acceso:recuperar': { entrada: esquemaRecuperacion, acceso: 'publico' },
   'acceso:nuevoCodigo': { entrada: esquemaNuevoCodigo, acceso: SOLO_PROPIETARIO },
+  'categorias:listar': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
+  'categorias:crear': { entrada: z.object({ nombre: nombreCategoria }), acceso: SOLO_PROPIETARIO },
+  'categorias:renombrar': { entrada: z.object({ id, nombre: nombreCategoria }), acceso: SOLO_PROPIETARIO },
+  'categorias:eliminar': { entrada: z.object({ id }), acceso: SOLO_PROPIETARIO },
+  'productos:listar': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
+  'productos:crear': { entrada: esquemaNuevoProducto, acceso: SOLO_PROPIETARIO },
+  'productos:actualizar': { entrada: esquemaEdicionProducto, acceso: SOLO_PROPIETARIO },
+  'productos:eliminar': { entrada: z.object({ id }), acceso: SOLO_PROPIETARIO },
+  'productos:restaurar': { entrada: z.object({ id }), acceso: SOLO_PROPIETARIO },
+  'stock:movimientos': { entrada: esquemaConsultaMovimientos, acceso: CUALQUIER_SESION },
+  // Ingreso de mercadería: también el empleado (matriz de permisos aprobada).
+  'stock:ingresar': { entrada: esquemaIngreso, acceso: CUALQUIER_SESION },
+  'stock:ajustar': { entrada: esquemaAjuste, acceso: SOLO_PROPIETARIO },
+  'stock:corregir': { entrada: esquemaCorreccion, acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */

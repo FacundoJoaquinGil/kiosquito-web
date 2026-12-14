@@ -8,22 +8,24 @@ import { coincide, horaCorta, normalizar } from '../src/renderer/ui/texto';
 
 function producto(parcial: Partial<Producto> & Pick<Producto, 'id'>): Producto {
   return {
-    codigo: parcial.id,
+    codigo: String(parcial.id),
     nombre: `Producto ${parcial.id}`,
     descripcion: null,
+    categoriaId: null,
     categoria: null,
     unidadVenta: 'UNIDAD',
     precioCentavos: 100000,
     stockMilesimas: 10000,
     stockMinimoMilesimas: null,
     activo: true,
+    eliminado: false,
     ...parcial,
   };
 }
 
 describe('carrito', () => {
-  const alfajor = producto({ id: 'a', precioCentavos: 120000, stockMilesimas: 3000 });
-  const queso = producto({ id: 'q', unidadVenta: 'KG', precioCentavos: 1250000, stockMilesimas: 5000 });
+  const alfajor = producto({ id: 1, precioCentavos: 120000, stockMilesimas: 3000 });
+  const queso = producto({ id: 2, unidadVenta: 'KG', precioCentavos: 1250000, stockMilesimas: 5000 });
 
   it('agrega, suma y calcula el total en centavos', () => {
     let carrito: LineaCarrito[] = [];
@@ -40,17 +42,17 @@ describe('carrito', () => {
     for (let i = 0; i < 5; i++) carrito = reducirCarrito(carrito, { tipo: 'agregar', producto: alfajor });
     expect(carrito[0]?.cantidadMilesimas).toBe(3000);
     expect(puedeAumentar(carrito[0]!)).toBe(false);
-    expect(reducirCarrito(carrito, { tipo: 'aumentar', id: 'a' })[0]?.cantidadMilesimas).toBe(3000);
+    expect(reducirCarrito(carrito, { tipo: 'aumentar', id: 1 })[0]?.cantidadMilesimas).toBe(3000);
   });
 
   it('no agrega productos sin stock', () => {
-    const agotado = producto({ id: 'x', stockMilesimas: 0 });
+    const agotado = producto({ id: 3, stockMilesimas: 0 });
     expect(reducirCarrito([], { tipo: 'agregar', producto: agotado })).toEqual([]);
   });
 
   it('quita la línea al llegar a cero y vacía el carrito', () => {
     let carrito = reducirCarrito([], { tipo: 'agregar', producto: alfajor });
-    carrito = reducirCarrito(carrito, { tipo: 'disminuir', id: 'a' });
+    carrito = reducirCarrito(carrito, { tipo: 'disminuir', id: 1 });
     expect(carrito).toEqual([]);
     carrito = reducirCarrito([], { tipo: 'agregar', producto: alfajor });
     expect(reducirCarrito(carrito, { tipo: 'vaciar' })).toEqual([]);
@@ -58,10 +60,10 @@ describe('carrito', () => {
 });
 
 describe('estado de stock', () => {
-  const normal = producto({ id: 'n', stockMilesimas: 10000, stockMinimoMilesimas: 5000 });
-  const bajo = producto({ id: 'b', stockMilesimas: 3000, stockMinimoMilesimas: 5000 });
-  const agotado = producto({ id: 'z', stockMilesimas: 0, stockMinimoMilesimas: 5000 });
-  const sinMinimo = producto({ id: 's', stockMilesimas: 1000 });
+  const normal = producto({ id: 4, stockMilesimas: 10000, stockMinimoMilesimas: 5000 });
+  const bajo = producto({ id: 5, stockMilesimas: 3000, stockMinimoMilesimas: 5000 });
+  const agotado = producto({ id: 6, stockMilesimas: 0, stockMinimoMilesimas: 5000 });
+  const sinMinimo = producto({ id: 7, stockMilesimas: 1000 });
 
   it('clasifica según el stock mínimo', () => {
     expect(obtenerEstadoStock(normal).clase).toBe('stock-normal');
@@ -72,8 +74,8 @@ describe('estado de stock', () => {
   });
 
   it('ordena la reposición: primero sin stock, después menor stock', () => {
-    const otroBajo = producto({ id: 'b2', stockMilesimas: 1000, stockMinimoMilesimas: 5000 });
-    expect(productosAReponer([normal, bajo, otroBajo, agotado]).map((p) => p.id)).toEqual(['z', 'b2', 'b']);
+    const otroBajo = producto({ id: 8, stockMilesimas: 1000, stockMinimoMilesimas: 5000 });
+    expect(productosAReponer([normal, bajo, otroBajo, agotado]).map((p) => p.id)).toEqual([6, 8, 5]);
   });
 });
 

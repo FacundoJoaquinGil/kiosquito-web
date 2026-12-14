@@ -14,9 +14,9 @@ export interface LineaCarrito {
 
 export type AccionCarrito =
   | { tipo: 'agregar'; producto: Producto; cantidadMilesimas?: number }
-  | { tipo: 'aumentar'; id: string }
-  | { tipo: 'disminuir'; id: string }
-  | { tipo: 'quitar'; id: string }
+  | { tipo: 'aumentar'; id: number }
+  | { tipo: 'disminuir'; id: number }
+  | { tipo: 'quitar'; id: number }
   | { tipo: 'vaciar' };
 
 /** Cuánto suma un "+" o un escaneo: una unidad (los productos por kilo piden el peso aparte). */
