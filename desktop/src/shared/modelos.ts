@@ -153,8 +153,18 @@ export const NOMBRE_METODO_PAGO: Record<MetodoPago, string> = {
   TARJETA: 'Tarjeta',
 };
 
+export const ESTADOS_VENTA = ['COMPLETADA', 'CANCELADA', 'DEVOLUCION_PARCIAL', 'DEVOLUCION_COMPLETA'] as const;
+export type EstadoVenta = (typeof ESTADOS_VENTA)[number];
+
+export const NOMBRE_ESTADO_VENTA: Record<EstadoVenta, string> = {
+  COMPLETADA: 'Completada',
+  CANCELADA: 'Cancelada',
+  DEVOLUCION_PARCIAL: 'Devolución parcial',
+  DEVOLUCION_COMPLETA: 'Devolución completa',
+};
+
 export interface ResumenVenta {
-  id: string;
+  id: number;
   numero: number;
   /** Fecha y hora ISO-8601. */
   fecha: string;
@@ -162,6 +172,34 @@ export interface ResumenVenta {
   detalle: string;
   totalCentavos: number;
   metodoPago: MetodoPago;
+  estado: EstadoVenta;
+  rol: 'OWNER' | 'EMPLOYEE';
+}
+
+export interface ItemVenta {
+  id: number;
+  productoId: number;
+  /** Código, nombre, unidad y precio tal como eran al vender. */
+  codigo: string;
+  nombre: string;
+  unidad: UnidadVenta;
+  precioUnitarioCentavos: number;
+  cantidadMilesimas: number;
+  subtotalCentavos: number;
+  cantidadDevueltaMilesimas: number;
+}
+
+export interface Venta extends ResumenVenta {
+  items: ItemVenta[];
+  pagaConCentavos: number | null;
+  vueltoCentavos: number | null;
+  sesionCajaId: number;
+}
+
+export interface ResumenDelDia {
+  totalVendidoCentavos: number;
+  cantidadVentas: number;
+  porMetodo: Record<MetodoPago, number>;
 }
 
 export type TipoMovimientoRegistro = 'VENTA' | 'INGRESO' | 'EGRESO';

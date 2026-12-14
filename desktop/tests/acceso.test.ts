@@ -89,6 +89,17 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'caja:movimientos': { sesionId: 1 },
   'caja:historial': {},
   'caja:movimientosDelDia': undefined,
+  'ventas:registrar': {
+    claveIdempotencia: 'prueba-permisos-1',
+    items: [{ productoId: 1, cantidadMilesimas: 1000 }],
+    metodoPago: 'EFECTIVO',
+    pagaConCentavos: null,
+    totalEsperadoCentavos: 100,
+  },
+  'ventas:listar': {},
+  'ventas:obtener': { id: 1 },
+  'ventas:resumenDelDia': undefined,
+  'registro:delDia': undefined,
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -300,6 +311,11 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
       'caja:registrar',
       'caja:cerrar',
       'caja:movimientos',
+      'ventas:registrar',
+      'ventas:listar',
+      'ventas:obtener',
+      'ventas:resumenDelDia',
+      'registro:delDia',
     ] as const) {
       expect(soloPropietario).not.toContain(canal);
     }

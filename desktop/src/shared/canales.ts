@@ -37,6 +37,11 @@ export const CANALES = [
   'caja:movimientos',
   'caja:historial',
   'caja:movimientosDelDia',
+  'ventas:registrar',
+  'ventas:listar',
+  'ventas:obtener',
+  'ventas:resumenDelDia',
+  'registro:delDia',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

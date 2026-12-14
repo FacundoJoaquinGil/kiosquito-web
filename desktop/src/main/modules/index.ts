@@ -20,13 +20,18 @@ import { ServicioProductos } from './productos/servicio';
 import { manejadoresSistema } from './sistema/canales';
 import { manejadoresStock } from './stock/canales';
 import { ServicioStock } from './stock/servicio';
+import { manejadoresVentas } from './ventas/canales';
+import { RepositorioVentas } from './ventas/repositorio';
+import { ServicioVentas, type PasoVenta } from './ventas/servicio';
 import type { ServicioSistema } from './sistema/servicio';
 
 export interface OpcionesModulos {
   /** Reloj inyectable para las pruebas del límite de intentos. */
   ahora?: () => number;
-  /** Reloj de las operaciones de caja (pruebas de sesiones de varios días). */
+  /** Reloj de las operaciones de caja y ventas (pruebas de varios días). */
   fecha?: () => Date;
+  /** Solo pruebas: simula un corte a mitad de la transacción de venta. */
+  alTerminarPasoVenta?: (paso: PasoVenta) => void;
 }
 
 export function crearManejadores(
@@ -38,12 +43,19 @@ export function crearManejadores(
   const repositorioComercio = new RepositorioComercio(base);
   const limite = new LimiteIntentos(opciones.ahora);
   const repositorioProductos = new RepositorioProductos(base);
+  const caja = new ServicioCaja(new RepositorioCaja(base), opciones.fecha);
   return {
     ...manejadoresSistema(sistema),
     ...manejadoresComercio(new ServicioComercio(repositorioComercio, sesion)),
     ...manejadoresAcceso(new ServicioAcceso(repositorioComercio, sesion, limite)),
     ...manejadoresProductos(new ServicioProductos(repositorioProductos)),
     ...manejadoresStock(new ServicioStock(repositorioProductos)),
-    ...manejadoresCaja(new ServicioCaja(new RepositorioCaja(base), opciones.fecha)),
+    ...manejadoresCaja(caja),
+    ...manejadoresVentas(
+      new ServicioVentas(new RepositorioVentas(base), repositorioProductos, caja, {
+        ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
+        ...(opciones.alTerminarPasoVenta ? { alTerminarPaso: opciones.alTerminarPasoVenta } : {}),
+      }),
+    ),
   };
 }

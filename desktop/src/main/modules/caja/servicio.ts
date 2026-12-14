@@ -10,6 +10,7 @@ import type { EntradaValidada, PaginaMovimientosCaja, PaginaSesionesCaja, Rol } 
 import { formatearDinero } from '../../../shared/dinero';
 import { ErrorDominio } from '../../../shared/errores';
 import type { MovimientoRegistro, SesionCaja, TipoMovimientoCaja } from '../../../shared/modelos';
+import { rangoDelDia } from '../dia';
 import type { RepositorioCaja } from './repositorio';
 
 export class ServicioCaja {
@@ -82,11 +83,9 @@ export class ServicioCaja {
 
   /** Ingresos y egresos manuales de hoy (día local de la PC), para el Registro del día. */
   movimientosDelDia(): MovimientoRegistro[] {
-    const ahora = this.ahora();
-    const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
-    const fin = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1);
+    const { desde, hasta } = rangoDelDia(this.ahora());
     return this.repositorio
-      .movimientosEntre(inicio.toISOString(), fin.toISOString())
+      .movimientosEntre(desde, hasta)
       .filter((m) => m.tipo === 'INGRESO' || m.tipo === 'EGRESO')
       .map((m) => ({
         id: `caja-${m.id}`,
@@ -98,7 +97,8 @@ export class ServicioCaja {
       }));
   }
 
-  private exigirAbierta(): SesionCaja {
+  /** La sesión abierta, o error si la caja está cerrada. */
+  exigirAbierta(): SesionCaja {
     const sesion = this.repositorio.abierta();
     if (!sesion) throw new ErrorDominio('CAJA_CERRADA', 'La caja está cerrada. Abrila para registrar movimientos.');
     return sesion;

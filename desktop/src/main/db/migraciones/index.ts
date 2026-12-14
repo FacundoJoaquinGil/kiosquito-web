@@ -10,10 +10,12 @@ import inicial from './0001_inicial.sql';
 import comercioUsuarios from './0002_comercio_usuarios.sql';
 import productosStock from './0003_productos_stock.sql';
 import caja from './0004_caja.sql';
+import ventas from './0005_ventas.sql';
 
 export const MIGRACIONES: readonly Migracion[] = [
   { version: 1, nombre: '0001_inicial', sql: inicial },
   { version: 2, nombre: '0002_comercio_usuarios', sql: comercioUsuarios },
   { version: 3, nombre: '0003_productos_stock', sql: productosStock },
   { version: 4, nombre: '0004_caja', sql: caja },
+  { version: 5, nombre: '0005_ventas', sql: ventas },
 ];

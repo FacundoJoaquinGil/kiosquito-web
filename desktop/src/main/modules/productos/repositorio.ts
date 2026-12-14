@@ -53,6 +53,8 @@ export interface NuevoMovimiento {
   stockAnterior: number;
   motivo: string | null;
   referenciaId: number | null;
+  /** Venta, cancelación o devolución que lo origina (etapas 5 y 6). */
+  ventaId?: number | null;
   rol: Rol;
   ahora: string;
 }
@@ -158,9 +160,9 @@ export class RepositorioProductos {
       ),
       insertarMovimiento: db.prepare(
         `INSERT INTO movimientos_stock (producto_id, tipo, cantidad, stock_anterior, stock_resultante, motivo,
-                                        referencia_id, rol, creado_en)
+                                        referencia_id, venta_id, rol, creado_en)
          VALUES (@productoId, @tipo, @cantidad, @stockAnterior, @stockAnterior + @cantidad, @motivo,
-                 @referenciaId, @rol, @ahora)`,
+                 @referenciaId, @ventaId, @rol, @ahora)`,
       ),
       sumaMovimientos: db.prepare<[number], { suma: number | null }>(
         'SELECT sum(cantidad) AS suma FROM movimientos_stock WHERE producto_id = ?',
@@ -260,7 +262,7 @@ export class RepositorioProductos {
   }
 
   insertarMovimiento(movimiento: NuevoMovimiento): number {
-    return Number(this.sql.insertarMovimiento.run(movimiento).lastInsertRowid);
+    return Number(this.sql.insertarMovimiento.run({ ventaId: null, ...movimiento }).lastInsertRowid);
   }
 
   /** Suma de todos los movimientos de un producto (para verificar el saldo). */

@@ -8,9 +8,12 @@ import type {
   MovimientoRegistro,
   MovimientoStock,
   Producto,
+  ResumenDelDia,
+  ResumenVenta,
   SesionCaja,
+  Venta,
 } from './modelos';
-import { MOTIVOS_AJUSTE } from './modelos';
+import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
 import { MAXIMO_CONTRASENA, MINIMO_CONTRASENA, esCuitValido } from './validaciones';
 
@@ -224,6 +227,46 @@ export interface PaginaSesionesCaja {
 }
 
 /* ------------------------------------------------------------------ */
+/* Ventas                                                              */
+/* ------------------------------------------------------------------ */
+
+export const MAXIMO_ITEMS_VENTA = 200;
+
+export const esquemaVenta = z.object({
+  /** La genera la pantalla al empezar cada venta: un doble clic o un reintento no la duplica. */
+  claveIdempotencia: z
+    .string()
+    .min(8)
+    .max(64)
+    .regex(/^[A-Za-z0-9-]+$/),
+  items: z
+    .array(z.object({ productoId: id, cantidadMilesimas: milesimasPositivas }))
+    .min(1)
+    .max(MAXIMO_ITEMS_VENTA),
+  metodoPago: z.enum(METODOS_PAGO),
+  /** Solo efectivo, opcional: para calcular el vuelto. */
+  pagaConCentavos: z.number().int().min(0).max(MAXIMO_CENTAVOS).nullable(),
+  /**
+   * Total que vio el cliente en pantalla. El servicio calcula el suyo con los precios
+   * guardados; si no coinciden (precio cambiado), rechaza la venta en lugar de cobrar otro importe.
+   */
+  totalEsperadoCentavos: z.number().int().positive().max(MAXIMO_CENTAVOS),
+});
+export type NuevaVenta = z.input<typeof esquemaVenta>;
+
+export const esquemaListadoVentas = z.object({
+  antesDe: id.optional(),
+  limite: z.number().int().min(1).max(100).default(30),
+  /** Solo ventas desde esta fecha ISO (el empleado ve solo las de hoy). */
+  desde: z.string().datetime().optional(),
+});
+
+export interface PaginaVentas {
+  ventas: ResumenVenta[];
+  hayMas: boolean;
+}
+
+/* ------------------------------------------------------------------ */
 /* Tipos de salida                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -282,6 +325,11 @@ export interface MapaApi {
   'caja:movimientos': { entrada: z.input<typeof esquemaConsultaCaja>; salida: PaginaMovimientosCaja };
   'caja:historial': { entrada: z.input<typeof esquemaHistorialCaja>; salida: PaginaSesionesCaja };
   'caja:movimientosDelDia': { entrada: void; salida: MovimientoRegistro[] };
+  'ventas:registrar': { entrada: NuevaVenta; salida: Venta };
+  'ventas:listar': { entrada: z.input<typeof esquemaListadoVentas>; salida: PaginaVentas };
+  'ventas:obtener': { entrada: { id: number }; salida: Venta };
+  'ventas:resumenDelDia': { entrada: void; salida: ResumenDelDia };
+  'registro:delDia': { entrada: void; salida: MovimientoRegistro[] };
 }
 
 /* ------------------------------------------------------------------ */
@@ -332,6 +380,13 @@ export const CONTRATOS = {
   // Historial de cierres: solo el propietario.
   'caja:historial': { entrada: esquemaHistorialCaja, acceso: SOLO_PROPIETARIO },
   'caja:movimientosDelDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
+  'ventas:registrar': { entrada: esquemaVenta, acceso: CUALQUIER_SESION },
+  // El empleado ve las ventas de hoy; el propietario, todas (lo controla el servicio).
+  'ventas:listar': { entrada: esquemaListadoVentas, acceso: CUALQUIER_SESION },
+  'ventas:obtener': { entrada: z.object({ id }), acceso: CUALQUIER_SESION },
+  'ventas:resumenDelDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
+  // Registro del día: ventas e ingresos/egresos de caja de hoy, para ambos roles.
+  'registro:delDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
 } as const satisfies { [C in Canal]: Contrato };
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */
