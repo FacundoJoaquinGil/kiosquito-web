@@ -1,0 +1,62 @@
+.stock-buscador {
+  width: 100%;
+  min-width: 0;
+
+  height: 46px;
+
+  display: flex;
+  align-items: center;
+
+  padding: 0 16px;
+
+  background: var(--background-secondary);
+
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.stock-buscador:hover {
+  border-color: var(--border-hover);
+}
+
+.stock-buscador:focus-within {
+  border-color: var(--border-focus);
+
+  box-shadow:
+    0 0 0 3px var(--color-primary-bg);
+}
+
+.stock-buscador-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-right: 10px;
+
+  color: var(--text-placeholder);
+
+  font-size: 17px;
+}
+
+.stock-buscador input {
+  width: 100%;
+  min-width: 0;
+
+  border: none;
+  outline: none;
+
+  background: transparent;
+
+  color: var(--text-primary);
+
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.stock-buscador input::placeholder {
+  color: var(--text-placeholder);
+}

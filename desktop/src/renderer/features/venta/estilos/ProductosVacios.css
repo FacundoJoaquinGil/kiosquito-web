@@ -1,0 +1,165 @@
+.productos-vacios {
+  min-height: 300px;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  padding: 40px 24px;
+
+  text-align: center;
+
+  animation: slide-up var(--transition-normal) var(--ease-out);
+}
+
+
+/* ======================================================
+   ICONO
+====================================================== */
+
+.productos-vacios-icono {
+  width: 64px;
+  height: 64px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 18px;
+
+  border-radius: 50%;
+
+  background: var(--color-primary-bg);
+
+  color: var(--color-primary);
+
+  animation:
+    pulse var(--transition-slow) var(--ease-bounce);
+}
+
+.productos-vacios-icono span {
+  display: inline-block; 
+
+  font-size: 34px;
+  font-weight: 600;
+
+  transform-style: preserve-3d; 
+
+  animation: lupa-giro 5s ease-in-out infinite;
+}
+
+/* ======================================================
+   CONTENIDO
+====================================================== */
+
+.productos-vacios-contenido {
+  animation:
+    slide-up var(--transition-normal) var(--ease-out);
+
+  animation-delay: .05s;
+  animation-fill-mode: both;
+}
+
+.productos-vacios h3 {
+  margin: 0 0 8px;
+
+  color: var(--text-primary);
+
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.productos-vacios p {
+  max-width: 340px;
+
+  margin: 0;
+
+  color: var(--text-secondary);
+
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+
+/* ======================================================
+   BOTONES
+====================================================== */
+
+.productos-vacios-acciones {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  margin-top: 22px;
+
+  animation:
+    slide-up var(--transition-normal) var(--ease-out);
+
+  animation-delay: .1s;
+  animation-fill-mode: both;
+}
+
+.productos-vacios-btn {
+  min-height: 38px;
+
+  padding: 0 16px;
+
+  border-radius: 10px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: var(--transition-button);
+}
+
+
+/* ======================================================
+   BOTÓN PRINCIPAL
+====================================================== */
+
+.productos-vacios-btn-principal {
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  background: var(--background-secondary);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.productos-vacios-btn-principal:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+
+/* boton limpiar */
+
+.productos-vacios-btn-limpiar {
+  border: 1px solid var(--border-color);
+  background: var(--background-secondary);
+  color: var(--text-primary);
+}
+
+.productos-vacios-btn-limpiar:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+
+  transform: translateY(-2px);
+}
+a.productos-vacios-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

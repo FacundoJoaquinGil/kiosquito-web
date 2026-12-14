@@ -1,0 +1,41 @@
+.producto-stock--stock-bajo {
+  color: var(--color-primary);
+}
+
+.producto-stock--sin-stock {
+  color: var(--danger);
+}
+
+.producto-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.producto-estado-indicador {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.producto-estado--stock-normal .producto-estado-indicador {
+  background: var(--success);
+}
+
+.producto-estado--stock-bajo .producto-estado-indicador {
+  background: var(--color-primary);
+}
+
+.producto-estado--sin-stock .producto-estado-indicador {
+  background: var(--danger);
+}
+
+.producto-stock-row {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.producto-stock-row:hover {
+  background: var(--background-hover);
+}
