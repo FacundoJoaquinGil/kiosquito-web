@@ -1,0 +1,47 @@
+{
+  "name": "kiosquito-desktop",
+  "productName": "Kiosquito",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kiosquito: sistema de gestión comercial de escritorio para kioscos y almacenes",
+  "main": "dist/main/index.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build:main && npm run build:renderer",
+    "build:main": "node scripts/build-main.mjs",
+    "build:renderer": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "lint": "eslint .",
+    "test": "node scripts/test.mjs",
+    "test:clasico": "node scripts/test-clasico.mjs",
+    "verificar": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "empaquetar": "node scripts/empaquetar.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/rebuild": "4.2.1",
+    "@eslint/js": "^10.0.1",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-n": "18.6.0",
+    "globals": "^17.7.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.3",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

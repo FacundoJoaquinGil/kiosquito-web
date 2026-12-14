@@ -1,0 +1,12 @@
+{
+  // Interfaz React. Se compila con Vite apuntando a Chromium 108 (Electron 22).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"]
+  },
+  "include": ["src/renderer", "src/shared"]
+}

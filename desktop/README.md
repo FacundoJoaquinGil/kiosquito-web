@@ -1,0 +1,75 @@
+# Kiosquito Escritorio
+
+Aplicación de escritorio para Windows (Electron + React + SQLite), sin servidor y sin Internet para operar.
+La versión web (`frontend/`, `backend/`) no se modifica desde esta carpeta.
+
+## Dos instaladores, un mismo código
+
+| Instalador | Electron | SQLite (better-sqlite3) | Windows |
+| --- | --- | --- | --- |
+| **moderno** | 45 (Node 24, Chromium 156) | 13.x | 10/11 x64 |
+| **clásico** | 22 (Node 16.17, Chromium 108) | 9.6 | 7 SP1 / 8 / 8.1, 32 y 64 bits |
+
+Todo el código se escribe para el entorno más viejo (Node 16.17, Chromium 108, SQLite 3.45):
+
+- `npm run lint` rechaza APIs de Node que no existen en Node 16 (`fetch` global, `fs.statfs`, `structuredClone`…).
+- `tsconfig` limita las APIs de JavaScript a ES2022.
+- No se usan dependencias nativas escritas en Rust (sus binarios exigen Windows 10).
+- Las versiones del instalador clásico están fijadas en `runtimes/clasico/package.json`.
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm install` | Instala dependencias (better-sqlite3 13 trae sus binarios: no se compila nada) |
+| `npm run dev` | Interfaz con recarga en caliente + Electron. Los datos de desarrollo van a `%APPDATA%\Kiosquito-dev` |
+| `npm run verificar` | Tipos, lint, pruebas y compilación |
+| `npm test` | Pruebas (Vitest corriendo con el Node de Electron) |
+| `npm run test:clasico` | Prueba de humo con Electron 22 + better-sqlite3 9.6 |
+| `node scripts/e2e-humo.mjs [--clasico]` | Abre la app real dos veces y verifica interfaz, IPC, base y cierre limpio (requiere `npm run build`) |
+| `npm run empaquetar -- moderno` | Instalador para Windows 10/11 x64 |
+| `npm run empaquetar -- clasico --arch x64` | Instalador para Windows 7/8 de 64 bits |
+| `npm run empaquetar -- clasico --arch ia32` | Instalador para Windows 7/8 de 32 bits |
+
+Los instaladores se generan en Windows (el CI lo hace en cada push a `desktop/**`). En Linux todo funciona salvo el último paso (NSIS), que requiere Wine.
+
+## Estructura
+
+```
+src/
+  shared/      contratos IPC (Zod), códigos de error — usados por interfaz y proceso principal
+  preload/     expone window.kiosquito; nunca ipcRenderer
+  main/
+    index.ts   arranque: instancia única → base → protocolo → IPC → ventana
+    ventana.ts ventana y políticas de seguridad
+    ipc/       procesador común: remitente → rol → validación → servicio
+    db/        conexión (WAL, synchronous=FULL), migrador, migraciones/*.sql
+    platform/  rutas, registro, protocolo app://, diferencias Electron 22 / actual
+    modules/   un módulo por funcionalidad (dominio, repositorio, servicio, canales)
+  renderer/    interfaz React
+tests/         pruebas Vitest y prueba de humo del runtime clásico
+runtimes/      versiones fijadas del instalador clásico
+scripts/       compilación, pruebas, empaquetado y fusibles de Electron
+```
+
+## Seguridad aplicada (etapa 0)
+
+- Ventana con `contextIsolation`, `sandbox`, sin `nodeIntegration`, sin `webview`, sin DevTools en la app instalada.
+- Interfaz servida desde `app://kiosquito` con política de contenido estricta (sin scripts en línea ni conexiones de red).
+- Navegación, ventanas nuevas y permisos del navegador bloqueados.
+- Cada mensaje IPC valida remitente (ventana y origen), rol de la sesión y entrada (Zod). Los errores internos nunca llegan a la interfaz.
+- Fusibles de Electron: sin `RunAsNode`, sin `NODE_OPTIONS`, sin `--inspect`, solo carga código desde el paquete de la app.
+- La app instalada se cierra si se la abre con depuración remota.
+- Chromium no hace conexiones de fondo (actualización de componentes desactivada).
+
+## Datos
+
+- Base: `%APPDATA%\Kiosquito\data\kiosquito.db`, fuera de la carpeta de instalación. Desinstalar no la borra.
+- Antes de migrar el esquema de una base con datos se guarda una copia en `data\respaldos-internos` (se conservan las 3 últimas).
+- Si la sesión anterior no cerró bien (corte de luz), al iniciar se verifica la integridad. Si la base está dañada, la app avisa y no modifica nada.
+- Registro de eventos: `%APPDATA%\Kiosquito\registros\kiosquito.log` (escritura en lote, rota al llegar a 1 MB).
+
+## Pendiente de la etapa 0
+
+- Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.
+- Ícono de la aplicación y firma digital del instalador.

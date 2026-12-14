@@ -1,0 +1,12 @@
+{
+  // Proceso principal, preload, contratos compartidos y pruebas.
+  // Se compila con esbuild apuntando a Node 16.17 (Electron 22): ver scripts/build-main.mjs.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["node"]
+  },
+  "include": ["src/main", "src/preload", "src/shared", "tests", "scripts/*.d.ts"]
+}
