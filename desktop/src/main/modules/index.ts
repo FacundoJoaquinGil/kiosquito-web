@@ -8,6 +8,9 @@ import type { Sesion } from '../sesion';
 import { manejadoresAcceso } from './acceso/canales';
 import { LimiteIntentos } from './acceso/limite-intentos';
 import { ServicioAcceso } from './acceso/servicio';
+import { manejadoresCaja } from './caja/canales';
+import { RepositorioCaja } from './caja/repositorio';
+import { ServicioCaja } from './caja/servicio';
 import { manejadoresComercio } from './comercio/canales';
 import { RepositorioComercio } from './comercio/repositorio';
 import { ServicioComercio } from './comercio/servicio';
@@ -22,6 +25,8 @@ import type { ServicioSistema } from './sistema/servicio';
 export interface OpcionesModulos {
   /** Reloj inyectable para las pruebas del límite de intentos. */
   ahora?: () => number;
+  /** Reloj de las operaciones de caja (pruebas de sesiones de varios días). */
+  fecha?: () => Date;
 }
 
 export function crearManejadores(
@@ -39,5 +44,6 @@ export function crearManejadores(
     ...manejadoresAcceso(new ServicioAcceso(repositorioComercio, sesion, limite)),
     ...manejadoresProductos(new ServicioProductos(repositorioProductos)),
     ...manejadoresStock(new ServicioStock(repositorioProductos)),
+    ...manejadoresCaja(new ServicioCaja(new RepositorioCaja(base), opciones.fecha)),
   };
 }

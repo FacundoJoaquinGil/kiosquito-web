@@ -82,6 +82,68 @@ export interface MovimientoStock {
   fecha: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* Caja                                                               */
+/* ------------------------------------------------------------------ */
+
+export const TIPOS_MOVIMIENTO_CAJA = [
+  'VENTA_EFECTIVO',
+  'INGRESO',
+  'EGRESO',
+  'DEVOLUCION_EFECTIVO',
+  'CANCELACION_EFECTIVO',
+] as const;
+export type TipoMovimientoCaja = (typeof TIPOS_MOVIMIENTO_CAJA)[number];
+
+export const NOMBRE_MOVIMIENTO_CAJA: Record<TipoMovimientoCaja, string> = {
+  VENTA_EFECTIVO: 'Venta en efectivo',
+  INGRESO: 'Ingreso',
+  EGRESO: 'Egreso',
+  DEVOLUCION_EFECTIVO: 'Devolución en efectivo',
+  CANCELACION_EFECTIVO: 'Cancelación en efectivo',
+};
+
+export interface MovimientoCaja {
+  id: number;
+  sesionId: number;
+  tipo: TipoMovimientoCaja;
+  /** Con signo: positivo entra a la caja, negativo sale. */
+  importeCentavos: number;
+  descripcion: string | null;
+  referenciaId: number | null;
+  rol: 'OWNER' | 'EMPLOYEE';
+  fecha: string;
+}
+
+/** Totales de una sesión (en vivo si está abierta; congelados al cerrar). */
+export interface TotalesCaja {
+  ingresosCentavos: number;
+  /** En positivo. */
+  egresosCentavos: number;
+  ventasEfectivoCentavos: number;
+  /** Devoluciones y cancelaciones pagadas en efectivo, en positivo. */
+  devolucionesCentavos: number;
+  cantidadMovimientos: number;
+}
+
+export interface SesionCaja {
+  id: number;
+  estado: 'ABIERTA' | 'CERRADA';
+  abiertaEn: string;
+  abiertaPor: 'OWNER' | 'EMPLOYEE';
+  montoInicialCentavos: number;
+  notaApertura: string | null;
+  totales: TotalesCaja;
+  /** Monto inicial + movimientos de la sesión. */
+  esperadoCentavos: number;
+  cerradaEn: string | null;
+  cerradaPor: 'OWNER' | 'EMPLOYEE' | null;
+  contadoCentavos: number | null;
+  /** Contado − esperado: positivo sobra, negativo falta. */
+  diferenciaCentavos: number | null;
+  notaCierre: string | null;
+}
+
 export const METODOS_PAGO = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'] as const;
 export type MetodoPago = (typeof METODOS_PAGO)[number];
 

@@ -82,6 +82,13 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'stock:ingresar': { productoId: 1, cantidadMilesimas: 1000, nota: '' },
   'stock:ajustar': { modo: 'CONTEO', productoId: 1, stockRealMilesimas: 0, nota: '' },
   'stock:corregir': { movimientoId: 1, cantidadCorrectaMilesimas: 0, motivo: 'Cargado de más' },
+  'caja:estado': undefined,
+  'caja:abrir': { montoInicialCentavos: 0, nota: '' },
+  'caja:registrar': { tipo: 'INGRESO', importeCentavos: 100, descripcion: 'Cambio' },
+  'caja:cerrar': { contadoCentavos: 0, nota: '' },
+  'caja:movimientos': { sesionId: 1 },
+  'caja:historial': {},
+  'caja:movimientosDelDia': undefined,
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -279,10 +286,21 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
         'productos:eliminar',
         'stock:ajustar',
         'stock:corregir',
+        'caja:historial',
       ]),
     );
     // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.
-    for (const canal of ['productos:listar', 'categorias:listar', 'stock:movimientos', 'stock:ingresar'] as const) {
+    for (const canal of [
+      'productos:listar',
+      'categorias:listar',
+      'stock:movimientos',
+      'stock:ingresar',
+      'caja:estado',
+      'caja:abrir',
+      'caja:registrar',
+      'caja:cerrar',
+      'caja:movimientos',
+    ] as const) {
       expect(soloPropietario).not.toContain(canal);
     }
   });

@@ -1,7 +1,15 @@
 import { z } from 'zod';
 
 import type { Canal } from './canales';
-import type { Categoria, MotivoAjuste, MovimientoStock, Producto } from './modelos';
+import type {
+  Categoria,
+  MotivoAjuste,
+  MovimientoCaja,
+  MovimientoRegistro,
+  MovimientoStock,
+  Producto,
+  SesionCaja,
+} from './modelos';
 import { MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
 import { MAXIMO_CONTRASENA, MINIMO_CONTRASENA, esCuitValido } from './validaciones';
@@ -173,6 +181,49 @@ export interface PaginaMovimientos {
 }
 
 /* ------------------------------------------------------------------ */
+/* Caja                                                                */
+/* ------------------------------------------------------------------ */
+
+const importePositivo = z.number().int().positive().max(MAXIMO_CENTAVOS);
+
+export const esquemaApertura = z.object({
+  montoInicialCentavos: z.number().int().min(0).max(MAXIMO_CENTAVOS),
+  nota: textoOpcional(150),
+});
+
+export const esquemaMovimientoCaja = z.object({
+  tipo: z.enum(['INGRESO', 'EGRESO']),
+  importeCentavos: importePositivo,
+  descripcion: textoObligatorio(150),
+});
+
+export const esquemaCierre = z.object({
+  contadoCentavos: z.number().int().min(0).max(MAXIMO_CENTAVOS),
+  nota: textoOpcional(150),
+});
+
+export const esquemaConsultaCaja = z.object({
+  sesionId: id,
+  antesDe: id.optional(),
+  limite: z.number().int().min(1).max(200).default(50),
+});
+
+export const esquemaHistorialCaja = z.object({
+  antesDe: id.optional(),
+  limite: z.number().int().min(1).max(100).default(20),
+});
+
+export interface PaginaMovimientosCaja {
+  movimientos: MovimientoCaja[];
+  hayMas: boolean;
+}
+
+export interface PaginaSesionesCaja {
+  sesiones: SesionCaja[];
+  hayMas: boolean;
+}
+
+/* ------------------------------------------------------------------ */
 /* Tipos de salida                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -224,6 +275,13 @@ export interface MapaApi {
   'stock:ingresar': { entrada: z.input<typeof esquemaIngreso>; salida: Producto };
   'stock:ajustar': { entrada: Ajuste; salida: Producto };
   'stock:corregir': { entrada: z.input<typeof esquemaCorreccion>; salida: Producto };
+  'caja:estado': { entrada: void; salida: { sesion: SesionCaja | null } };
+  'caja:abrir': { entrada: z.input<typeof esquemaApertura>; salida: SesionCaja };
+  'caja:registrar': { entrada: z.input<typeof esquemaMovimientoCaja>; salida: SesionCaja };
+  'caja:cerrar': { entrada: z.input<typeof esquemaCierre>; salida: SesionCaja };
+  'caja:movimientos': { entrada: z.input<typeof esquemaConsultaCaja>; salida: PaginaMovimientosCaja };
+  'caja:historial': { entrada: z.input<typeof esquemaHistorialCaja>; salida: PaginaSesionesCaja };
+  'caja:movimientosDelDia': { entrada: void; salida: MovimientoRegistro[] };
 }
 
 /* ------------------------------------------------------------------ */
@@ -264,6 +322,16 @@ export const CONTRATOS = {
   'stock:ingresar': { entrada: esquemaIngreso, acceso: CUALQUIER_SESION },
   'stock:ajustar': { entrada: esquemaAjuste, acceso: SOLO_PROPIETARIO },
   'stock:corregir': { entrada: esquemaCorreccion, acceso: SOLO_PROPIETARIO },
+  // Caja: el empleado abre, registra ingresos y egresos y cierra con arqueo (matriz aprobada).
+  'caja:estado': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
+  'caja:abrir': { entrada: esquemaApertura, acceso: CUALQUIER_SESION },
+  'caja:registrar': { entrada: esquemaMovimientoCaja, acceso: CUALQUIER_SESION },
+  'caja:cerrar': { entrada: esquemaCierre, acceso: CUALQUIER_SESION },
+  // Movimientos de la sesión abierta: ambos. De una sesión cerrada: solo el propietario (lo controla el servicio).
+  'caja:movimientos': { entrada: esquemaConsultaCaja, acceso: CUALQUIER_SESION },
+  // Historial de cierres: solo el propietario.
+  'caja:historial': { entrada: esquemaHistorialCaja, acceso: SOLO_PROPIETARIO },
+  'caja:movimientosDelDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
 } as const satisfies { [C in Canal]: Contrato };
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */
