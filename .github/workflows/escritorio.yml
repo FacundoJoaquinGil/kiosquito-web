@@ -24,6 +24,7 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+      - run: npm run preparar
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -54,6 +55,7 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+      - run: npm run preparar
       - run: npm run empaquetar -- ${{ matrix.variante }} --arch ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         with:

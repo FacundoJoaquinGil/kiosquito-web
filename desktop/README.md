@@ -21,7 +21,7 @@ Todo el código se escribe para el entorno más viejo (Node 16.17, Chromium 108,
 
 | Comando | Qué hace |
 | --- | --- |
-| `npm install` | Instala dependencias (better-sqlite3 13 trae sus binarios: no se compila nada) |
+| `npm ci` y luego `npm run preparar` | Instala dependencias sin ejecutar scripts de terceros (ver `.npmrc`) y descarga Electron. No se compila nada ni hace falta Visual Studio |
 | `npm run dev` | Interfaz con recarga en caliente + Electron. Los datos de desarrollo van a `%APPDATA%\Kiosquito-dev` |
 | `npm run verificar` | Tipos, lint, pruebas y compilación |
 | `npm test` | Pruebas (Vitest corriendo con el Node de Electron) |
