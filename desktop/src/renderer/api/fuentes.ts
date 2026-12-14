@@ -5,7 +5,7 @@
  * existe, su función devuelve una lista vacía: nunca datos inventados en la app real.
  *
  *   listarProductos         → etapa 3, conectada (window.kiosquito.productos.listar)
- *   listarMovimientosDelDia → etapas 4 y 5 (caja y ventas)
+ *   listarMovimientosDelDia → etapa 4, conectada para la caja; las ventas se suman en la etapa 5
  *   listarUltimasVentas     → etapa 5 (window.kiosquito.ventas.ultimas)
  *   resumenDelDia           → etapa 7 (window.kiosquito.reportes.resumenDelDia)
  *
@@ -28,9 +28,17 @@ export async function listarProductos(): Promise<Producto[]> {
   return productos;
 }
 
+/** Ingresos y egresos de caja de hoy (y, desde la etapa 5, las ventas). */
 export async function listarMovimientosDelDia(): Promise<MovimientoRegistro[]> {
-  if (DATOS_DEMO) return (await import('./demo')).MOVIMIENTOS_DEMO;
-  return [];
+  let movimientos = await llamar(window.kiosquito.caja.movimientosDelDia());
+  if (DATOS_DEMO) {
+    const demo = await import('./demo');
+    if (movimientos.length === 0 && (await demo.sembrarCajaDemo())) {
+      movimientos = await llamar(window.kiosquito.caja.movimientosDelDia());
+    }
+    return [...demo.VENTAS_REGISTRO_DEMO, ...movimientos].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  }
+  return movimientos;
 }
 
 export async function listarUltimasVentas(limite: number): Promise<ResumenVenta[]> {

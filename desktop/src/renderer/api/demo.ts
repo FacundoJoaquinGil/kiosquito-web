@@ -105,23 +105,30 @@ export const VENTAS_DEMO: ResumenVenta[] = VENTAS.map(([minutos, detalle, pesos,
   metodoPago: metodo,
 }));
 
-const MOVIMIENTOS_MANUALES: MovimientoRegistro[] = [
-  { id: 'mov-ing-1', tipo: 'INGRESO', descripcion: 'Cambio para la caja', detalle: 'Ingreso manual', fecha: haceMinutos(130), importeCentavos: 2000000 },
-  { id: 'mov-egr-1', tipo: 'EGRESO', descripcion: 'Pago al repartidor de bebidas', detalle: 'Egreso manual', fecha: haceMinutos(65), importeCentavos: 4500000 },
-  { id: 'mov-egr-2', tipo: 'EGRESO', descripcion: 'Compra de bolsas', detalle: 'Egreso manual', fecha: haceMinutos(30), importeCentavos: 350000 },
-];
+/** Ventas simuladas para el Registro (las ventas reales llegan en la etapa 5). */
+export const VENTAS_REGISTRO_DEMO: MovimientoRegistro[] = VENTAS_DEMO.map((venta) => ({
+  id: `mov-${venta.id}`,
+  tipo: 'VENTA' as const,
+  descripcion: venta.detalle,
+  detalle: `Venta #${venta.numero}`,
+  fecha: venta.fecha,
+  importeCentavos: venta.totalCentavos,
+}));
 
-export const MOVIMIENTOS_DEMO: MovimientoRegistro[] = [
-  ...VENTAS_DEMO.map((venta) => ({
-    id: `mov-${venta.id}`,
-    tipo: 'VENTA' as const,
-    descripcion: venta.detalle,
-    detalle: `Venta #${venta.numero}`,
-    fecha: venta.fecha,
-    importeCentavos: venta.totalCentavos,
-  })),
-  ...MOVIMIENTOS_MANUALES,
-].sort((a, b) => b.fecha.localeCompare(a.fecha));
+/**
+ * Abre la caja y registra ingresos y egresos de ejemplo a través de los servicios reales.
+ * Solo si nunca hubo una caja abierta hoy y no hay una abierta ahora.
+ */
+export async function sembrarCajaDemo(): Promise<boolean> {
+  const estado = await window.kiosquito.caja.estado();
+  if (!estado.ok || estado.datos.sesion !== null) return false;
+  const apertura = await window.kiosquito.caja.abrir({ montoInicialCentavos: 5000000, nota: 'Cambio del día' });
+  if (!apertura.ok) return false;
+  await window.kiosquito.caja.registrar({ tipo: 'INGRESO', importeCentavos: 2000000, descripcion: 'Cambio para la caja' });
+  await window.kiosquito.caja.registrar({ tipo: 'EGRESO', importeCentavos: 4500000, descripcion: 'Pago al repartidor de bebidas' });
+  await window.kiosquito.caja.registrar({ tipo: 'EGRESO', importeCentavos: 350000, descripcion: 'Compra de bolsas' });
+  return true;
+}
 
 export const RESUMEN_DEMO = {
   totalVendidoCentavos: VENTAS_DEMO.reduce((total, venta) => total + venta.totalCentavos, 0),

@@ -144,6 +144,11 @@ async function abrirYLeer(capturar, textoInicial) {
         const alfajor = lista?.datos?.find((p) => p.nombre === 'Alfajor triple');
         pantallas.stockAlfajor = alfajor?.stockMilesimas;
         pantallas.categoriaAlfajor = alfajor?.categoria;
+        await pasos(PASOS_CAJA.slice(0, 2));
+        pantallas.avisoCajaOculto = await cdp.evaluar("!document.querySelector('.aviso-caja')");
+        await pasos(PASOS_CAJA.slice(2));
+        const historial = await cdp.evaluar('window.kiosquito.caja.historial({})');
+        pantallas.cierre = historial?.datos?.sesiones?.[0];
       }
       await pasos(PASOS_EMPLEADO);
       // Como empleado: el menú no ofrece pantallas del propietario y la ruta directa vuelve a Ventas.
@@ -162,7 +167,10 @@ async function abrirYLeer(capturar, textoInicial) {
       ipcEmpleado.ajustarStock = await cdp.evaluar(
         "window.kiosquito.stock.ajustar({ modo: 'CONTEO', productoId: 1, stockRealMilesimas: 0, nota: '' })",
       );
+      ipcEmpleado.historialCaja = await cdp.evaluar('window.kiosquito.caja.historial({})');
       if (!demo) {
+        await pasos(PASOS_CAJA_EMPLEADO);
+        pantallas.cajaEmpleado = await cdp.evaluar("!document.body.innerText.includes('Historial de cierres')");
         await pasos(PASOS_STOCK_EMPLEADO);
         pantallas.stockEmpleado = await cdp.evaluar(
           "!document.querySelector('.stock-new-button') && ![...document.querySelectorAll('.detalle-acciones button')].some((b) => b.textContent === 'Ajustar stock' || b.textContent === 'Eliminar')",
@@ -192,6 +200,7 @@ const PANTALLAS = [
   ['panel-control', 'Acciones rápidas'],
   ['stock', 'Productos registrados'],
   ['registro', 'Registro del día'],
+  ['caja', 'Solo efectivo'],
   ['admin', 'Ingresos del día'],
   ['diagnostico', 'Versión del esquema'],
   ['configuracion', 'Código de recuperación'],
@@ -222,6 +231,9 @@ const PASOS_EMPLEADO = [
   ['ingreso-error', "await escribir('input[name=contrasena]', 'equivocada'); await clic('.acceso__enviar');", 'La contraseña no es correcta'],
   ['empleado-ventas', `await escribir('input[name=contrasena]', '${CONTRASENA_EMPLEADO}'); await clic('.acceso__enviar');`, 'Nueva venta'],
 ];
+
+/** El empleado ve la caja cerrada y puede abrirla, pero no el historial de cierres. */
+const PASOS_CAJA_EMPLEADO = [['empleado-caja', "location.hash = '#/caja'; await esperarMs(500);", 'La caja está cerrada']];
 
 /** El empleado consulta el stock y registra un ingreso, sin acciones del propietario. */
 const PASOS_STOCK_EMPLEADO = [
@@ -293,6 +305,19 @@ const PASOS_STOCK = [
   ['ventas-productos', "location.hash = '#/ventas'; await esperarMs(500);", 'Alfajor triple'],
 ];
 
+/** Caja: abrir desde la venta, ingreso, egreso, registro del día y cierre con arqueo. */
+const PASOS_CAJA = [
+  ['venta-caja-cerrada', "location.hash = '#/ventas'; await esperarMs(500);", 'La caja está cerrada'],
+  ['caja-abrir-desde-venta', "await clic('.aviso-caja button'); await esperarMs(200); await escribirEn('.modal .caja-form input', 0, '20000'); await clic('.modal .caja-form button[type=submit]'); await esperarMs(500);", 'Nueva venta'],
+  ['caja-abierta', "location.hash = '#/caja'; await esperarMs(500);", 'Efectivo esperado'],
+  ['caja-ingreso', "await clicTexto('.caja__acciones button', '+ Ingreso'); await escribirEn('#formulario-movimiento-caja input', 0, '5000'); await escribirEn('#formulario-movimiento-caja input', 1, 'Cambio del banco'); await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Ingreso registrado.'],
+  ['caja-egreso', "await clicTexto('.caja__acciones button', '− Egreso'); await escribirEn('#formulario-movimiento-caja input', 0, '3500,50'); await escribirEn('#formulario-movimiento-caja input', 1, 'Compra de bolsas'); await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Egreso registrado.'],
+  ['registro-caja', "location.hash = '#/registro'; await esperarMs(600);", 'Compra de bolsas'],
+  ['caja-arqueo', "location.hash = '#/caja'; await esperarMs(500); await clicTexto('.caja__acciones button', 'Cerrar caja'); await escribirEn('#formulario-cierre input', 0, '21000');", 'Faltan'],
+  ['caja-cerrada', "await clic('.modal__pie .boton--primario'); await esperarMs(600);", 'Caja cerrada'],
+  ['caja-historial', "await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Historial de cierres'],
+];
+
 /** Interacciones con datos de demostración: [captura, acción, texto que debe aparecer]. */
 const PASOS_DEMO = [
   ['venta-carrito', "location.hash = '#/ventas'; await esperarMs(400); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 8); await clic('.producto-card:not(:disabled)', 14);", 'Finalizar venta'],
@@ -324,6 +349,15 @@ try {
     for (const [nombre] of PASOS_STOCK) verificar(primera.pantallas[nombre] === true, `stock: ${nombre}`);
     verificar(primera.pantallas.stockAlfajor === 28000, `el stock guardado es la suma de los movimientos (${primera.pantallas.stockAlfajor})`);
     verificar(primera.pantallas.categoriaAlfajor === 'Golosinas', 'la categoría creada desde el formulario quedó asignada');
+    for (const [nombre] of PASOS_CAJA) verificar(primera.pantallas[nombre] === true, `caja: ${nombre}`);
+    verificar(primera.pantallas.avisoCajaOculto === true, 'al abrir la caja desde la venta, el aviso desaparece');
+    const cierre = primera.pantallas.cierre;
+    verificar(
+      cierre?.esperadoCentavos === 2149950 && cierre?.contadoCentavos === 2100000 && cierre?.diferenciaCentavos === -49950,
+      `el cierre guardó esperado 21.499,50, contado 21.000 y faltante 499,50 (${cierre?.esperadoCentavos} / ${cierre?.diferenciaCentavos})`,
+    );
+    for (const [nombre] of PASOS_CAJA_EMPLEADO) verificar(primera.pantallas[nombre] === true, `caja como empleado: ${nombre}`);
+    verificar(primera.pantallas.cajaEmpleado === true, 'el empleado no ve el historial de cierres');
     for (const [nombre] of PASOS_STOCK_EMPLEADO) verificar(primera.pantallas[nombre] === true, `stock como empleado: ${nombre}`);
     verificar(primera.pantallas.stockEmpleado === true, 'el empleado no ve alta, ajuste ni baja de productos');
   }

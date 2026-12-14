@@ -90,6 +90,13 @@ async function principal(): Promise<void> {
     assert.ok(ajuste.ok && (ajuste.datos as { stockMilesimas: number }).stockMilesimas === 1750);
     assert.throws(() => db.prepare('UPDATE productos SET stock = 1 WHERE id = ?').run(productoId), /STOCK_SOLO_POR_MOVIMIENTOS/);
     assert.throws(() => db.prepare('DELETE FROM movimientos_stock').run(), /MOVIMIENTOS_INMUTABLES/);
+
+    // 7. Caja (etapa 4): triggers de la migración 0004 en SQLite 3.45.
+    assert.ok((await procesar('caja:abrir', origen, { montoInicialCentavos: 100000, nota: '' })).ok);
+    assert.ok((await procesar('caja:registrar', origen, { tipo: 'EGRESO', importeCentavos: 25000, descripcion: 'Bolsas' })).ok);
+    const cierre = await procesar('caja:cerrar', origen, { contadoCentavos: 70000, nota: '' });
+    assert.ok(cierre.ok && (cierre.datos as { diferenciaCentavos: number }).diferenciaCentavos === -5000);
+    assert.throws(() => db.prepare('DELETE FROM movimientos_caja').run(), /CAJA_INMUTABLE/);
     await procesar('acceso:cerrarSesion', origen, undefined);
     const ingreso = await procesar('acceso:iniciarSesion', origen, { rol: 'EMPLOYEE', contrasena: '4321' });
     assert.ok(ingreso.ok && sesion.rol() === 'EMPLOYEE');

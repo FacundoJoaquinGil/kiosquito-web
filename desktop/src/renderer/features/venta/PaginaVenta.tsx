@@ -1,8 +1,10 @@
 /**
  * Pantalla de venta: primera pantalla de la app.
- * Etapa 1: interfaz migrada. La confirmación de la venta (transacción, stock, caja)
- * se conecta en la etapa 5; hasta entonces el botón de confirmar queda deshabilitado.
+ * La confirmación de la venta (transacción, stock, caja) se conecta en la etapa 5;
+ * hasta entonces el botón de confirmar queda deshabilitado. Desde la etapa 4, si la
+ * caja está cerrada se avisa y se ofrece abrirla en un paso.
  */
+import AvisoCaja from './componentes/AvisoCaja';
 import BuscadorVentas from './componentes/BuscadorVentas';
 import Carrito from './componentes/Carrito';
 import FiltrosCategorias from './componentes/FiltrosCategorias';
@@ -20,6 +22,8 @@ export default function PaginaVenta() {
           <h2>Nueva venta</h2>
           <p>Seleccioná productos para agregarlos al carrito.</p>
         </div>
+
+        <AvisoCaja />
 
         <BuscadorVentas value={venta.busqueda} onChange={venta.setBusqueda} />
 

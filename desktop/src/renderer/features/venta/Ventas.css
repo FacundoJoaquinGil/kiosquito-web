@@ -251,3 +251,18 @@
   align-content: start;
   padding: 16px var(--pagina-margen, 32px) var(--pagina-margen, 32px);
 }
+
+/* Etapa 4: aviso de caja cerrada. */
+.aviso-caja {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid #f6c99b;
+  border-radius: 12px;
+  background: var(--color-primary-bg);
+  font-size: 14px;
+  color: var(--text-primary);
+}

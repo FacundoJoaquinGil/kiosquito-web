@@ -1,6 +1,6 @@
 /**
- * Registro del día: ventas y movimientos manuales de caja.
- * Etapa 1: interfaz migrada; los datos llegan con caja (etapa 4) y ventas (etapa 5).
+ * Registro del día: ventas y movimientos manuales de caja de hoy.
+ * Etapa 4: ingresos y egresos de caja reales; las ventas se suman en la etapa 5.
  */
 import Paginacion from '../../ui/Paginacion';
 import BuscadorRegistro from './componentes/BuscadorRegistro';

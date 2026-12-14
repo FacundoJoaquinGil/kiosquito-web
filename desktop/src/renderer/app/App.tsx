@@ -18,6 +18,7 @@ import SoloPropietario from './sesion/SoloPropietario';
 const PaginaPanel = lazy(() => import('../features/panel/PaginaPanel'));
 const PaginaStock = lazy(() => import('../features/productos/PaginaStock'));
 const PaginaRegistro = lazy(() => import('../features/historial/PaginaRegistro'));
+const PaginaCaja = lazy(() => import('../features/caja/PaginaCaja'));
 const PaginaAdministracion = lazy(() => import('../features/administracion/PaginaAdministracion'));
 const PaginaConfiguracion = lazy(() => import('../features/configuracion/PaginaConfiguracion'));
 const PaginaDiagnostico = lazy(() => import('../features/diagnostico/PaginaDiagnostico'));
@@ -33,6 +34,7 @@ export default function App() {
               <Route path="/panel-control" element={<PaginaPanel />} />
               <Route path="/ventas" element={<PaginaVenta />} />
               <Route path="/stock" element={<PaginaStock />} />
+              <Route path="/caja" element={<PaginaCaja />} />
               <Route path="/registro" element={<PaginaRegistro />} />
               <Route
                 path="/admin"

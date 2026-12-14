@@ -112,6 +112,17 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - `tests/stock.test.ts` comprueba saldo = suma de movimientos después de cada una de 400 operaciones al azar,
   válidas e inválidas, con tres semillas distintas.
 
+## Caja (etapa 4)
+
+- Solo efectivo físico: tarjeta y transferencia no pasan por la caja.
+- Apertura con el efectivo inicial (también desde la pantalla de venta, en un paso), ingresos y egresos con
+  descripción, y cierre opcional con arqueo: se cuenta el efectivo y queda guardada la diferencia.
+- Una caja puede quedar abierta varios días; el esperado es siempre monto inicial + movimientos de esa sesión.
+- La base garantiza (migración 0004): una sola caja abierta, movimientos solo en la abierta, movimientos y
+  sesiones cerradas inmutables, y esperado correcto al cerrar.
+- El empleado abre, registra y cierra; el historial de cierres es solo del propietario.
+- El Registro del día muestra los ingresos y egresos de hoy (las ventas se suman en la etapa 5).
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

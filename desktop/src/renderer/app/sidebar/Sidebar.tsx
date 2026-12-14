@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 
 import administracion from '../../assets/iconos/admin.svg';
+import caja from '../../assets/iconos/caja.svg';
 import carrito from '../../assets/iconos/carrito.svg';
 import panelControl from '../../assets/iconos/panel-control.svg';
 import registro from '../../assets/iconos/registro.svg';
@@ -13,6 +14,7 @@ const ENLACES = [
   { ruta: '/panel-control', icono: panelControl, titulo: 'Inicio', detalle: 'Panel de control' },
   { ruta: '/stock', icono: stock, titulo: 'Stock', detalle: 'Gestioná tus productos' },
   { ruta: '/ventas', icono: carrito, titulo: 'Ventas', detalle: 'Registrá una nueva venta' },
+  { ruta: '/caja', icono: caja, titulo: 'Caja', detalle: 'Abrí, registrá y cerrá' },
   { ruta: '/registro', icono: registro, titulo: 'Registro', detalle: 'Mirá los movimientos del día' },
   { ruta: '/admin', icono: administracion, titulo: 'Administración', detalle: 'Gestioná tu negocio', soloPropietario: true },
 ] as const;
