@@ -1,0 +1,11 @@
+/**
+ * Lista ordenada de migraciones. El SQL se incrusta en el ejecutable al compilar,
+ * así no se leen archivos sueltos del disco al iniciar.
+ *
+ * Para agregar una migración: crear NNNN_descripcion.sql y sumarla al final de esta lista.
+ * Una migración publicada nunca se modifica.
+ */
+import type { Migracion } from '../migrador';
+import inicial from './0001_inicial.sql';
+
+export const MIGRACIONES: readonly Migracion[] = [{ version: 1, nombre: '0001_inicial', sql: inicial }];
