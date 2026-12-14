@@ -55,6 +55,10 @@ export function aplicarPoliticasDeContenido(urlDesarrollo: string | undefined): 
   session.defaultSession.setPermissionRequestHandler((_contenido, _permiso, responder) => responder(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
 
+  // Sin corrector ortográfico: evita que Chromium descargue diccionarios de Internet.
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setSpellCheckerLanguages([]);
+
   app.on('web-contents-created', (_evento, contenido: WebContents) => {
     contenido.on('will-navigate', (evento, url) => {
       if (!esOrigenPropio(url, urlDesarrollo)) evento.preventDefault();
