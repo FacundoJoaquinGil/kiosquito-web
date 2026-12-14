@@ -1,0 +1,83 @@
+/* Estilos de la pantalla de diagnóstico (etapa 0). Usa los tokens de variables.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background-main);
+  color: var(--text-primary);
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
+.diagnostico {
+  max-width: 880px;
+  margin: 48px auto;
+  padding: 32px;
+  background: var(--background-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.diagnostico__encabezado h1 {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 2rem;
+}
+
+.diagnostico__encabezado p {
+  margin: 4px 0 24px;
+  color: var(--text-secondary);
+}
+
+.diagnostico__tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.diagnostico__tabla th,
+.diagnostico__tabla td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: top;
+}
+
+.diagnostico__tabla th {
+  width: 40%;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.diagnostico__tabla td {
+  word-break: break-all;
+}
+
+.diagnostico__aviso {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--background-hover);
+}
+
+.diagnostico__aviso--error {
+  background: var(--background-danger);
+}
+
+.diagnostico__boton {
+  margin-top: 24px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--text-terciary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.diagnostico__boton:hover {
+  background: var(--color-primary-hover);
+}
