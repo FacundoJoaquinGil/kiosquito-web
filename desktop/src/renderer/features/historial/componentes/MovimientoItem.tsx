@@ -9,12 +9,21 @@ const AVATAR = {
   EGRESO: { clase: 'registro-id registro-id-egreso', contenido: '⬆' },
 } as const;
 
-export default function MovimientoItem({ movimiento }: { movimiento: MovimientoRegistro }) {
+interface Props {
+  movimiento: MovimientoRegistro;
+  /** Solo para ventas: abre su detalle. */
+  onAbrir?: (() => void) | undefined;
+}
+
+export default function MovimientoItem({ movimiento, onAbrir }: Props) {
   const avatar = AVATAR[movimiento.tipo];
   const egreso = movimiento.tipo === 'EGRESO';
 
   return (
-    <div className="dashboard-list-item registro-item">
+    <div
+      className={`dashboard-list-item registro-item${onAbrir ? ' registro-item--clic' : ''}`}
+      {...(onAbrir ? { role: 'button', tabIndex: 0, onClick: onAbrir, onKeyDown: (e: { key: string }) => e.key === 'Enter' && onAbrir() } : {})}
+    >
       <div className={avatar.clase} aria-hidden="true">
         {avatar.contenido}
       </div>

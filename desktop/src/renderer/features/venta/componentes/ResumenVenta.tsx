@@ -7,11 +7,12 @@ import '../estilos/ResumenVenta.css';
 interface ResumenVentaProps {
   total: number;
   tieneProductos: boolean;
-  onFinalizarVenta: () => void;
+  cajaAbierta: boolean;
+  onCobrar: () => void;
   onCancelarVenta: () => void;
 }
 
-export default function ResumenVenta({ total, tieneProductos, onFinalizarVenta, onCancelarVenta }: ResumenVentaProps) {
+export default function ResumenVenta({ total, tieneProductos, cajaAbierta, onCobrar, onCancelarVenta }: ResumenVentaProps) {
   const [confirmando, setConfirmando] = useState(false);
 
   if (confirmando) {
@@ -39,8 +40,14 @@ export default function ResumenVenta({ total, tieneProductos, onFinalizarVenta, 
         <strong>{formatearDinero(total)}</strong>
       </div>
 
-      <button type="button" className="btn-cobrar" disabled={!tieneProductos} onClick={onFinalizarVenta}>
-        Finalizar venta
+      <button
+        type="button"
+        className="btn-cobrar"
+        disabled={!tieneProductos || !cajaAbierta}
+        title={cajaAbierta ? undefined : 'Abrí la caja para poder cobrar'}
+        onClick={onCobrar}
+      >
+        Cobrar (F2)
       </button>
 
       {tieneProductos && (

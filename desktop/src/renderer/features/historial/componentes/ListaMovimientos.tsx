@@ -1,4 +1,7 @@
+import { useState } from 'react';
+
 import type { MovimientoRegistro } from '../../../../shared/modelos';
+import ModalDetalleVenta from './ModalDetalleVenta';
 import MovimientoItem from './MovimientoItem';
 import '../estilos/registroComponents.css';
 
@@ -11,6 +14,7 @@ interface ListaMovimientosProps {
 }
 
 export default function ListaMovimientos({ cargando, sinMovimientos, movimientos, busqueda, onLimpiarBusqueda }: ListaMovimientosProps) {
+  const [detalle, setDetalle] = useState<number | null>(null);
   if (cargando) return null;
 
   if (movimientos.length === 0) {
@@ -48,8 +52,13 @@ export default function ListaMovimientos({ cargando, sinMovimientos, movimientos
   return (
     <div className="lista-movimientos">
       {movimientos.map((movimiento) => (
-        <MovimientoItem key={movimiento.id} movimiento={movimiento} />
+        <MovimientoItem
+          key={movimiento.id}
+          movimiento={movimiento}
+          onAbrir={movimiento.id.startsWith('venta-') ? () => setDetalle(Number(movimiento.id.slice(6))) : undefined}
+        />
       ))}
+      {detalle !== null && <ModalDetalleVenta ventaId={detalle} alCerrar={() => setDetalle(null)} />}
     </div>
   );
 }

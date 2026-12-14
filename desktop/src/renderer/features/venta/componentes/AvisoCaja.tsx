@@ -4,20 +4,17 @@
  */
 import { useState } from 'react';
 
-import type { SesionCaja } from '../../../../shared/modelos';
-import { llamar } from '../../../api/llamar';
-import { useDatos } from '../../../api/useDatos';
 import Modal from '../../../ui/Modal';
 import FormularioApertura from '../../caja/componentes/FormularioApertura';
 import '../../caja/caja.css';
 
-const consultarEstado = () => llamar(window.kiosquito.caja.estado());
-
-export default function AvisoCaja() {
-  const estado = useDatos<{ sesion: SesionCaja | null }>(consultarEstado, { sesion: null });
+export default function AvisoCaja({ alAbrir, alCerrarModal }: { alAbrir: () => void; alCerrarModal: () => void }) {
   const [abriendo, setAbriendo] = useState(false);
 
-  if (estado.cargando || estado.error !== null || estado.datos.sesion !== null) return null;
+  function cerrar() {
+    setAbriendo(false);
+    alCerrarModal();
+  }
 
   return (
     <>
@@ -30,12 +27,12 @@ export default function AvisoCaja() {
         </button>
       </div>
       {abriendo && (
-        <Modal etiqueta="Caja" titulo="Abrir caja" alCerrar={() => setAbriendo(false)}>
+        <Modal etiqueta="Caja" titulo="Abrir caja" alCerrar={cerrar}>
           <FormularioApertura
-            alCancelar={() => setAbriendo(false)}
+            alCancelar={cerrar}
             alAbrir={() => {
-              setAbriendo(false);
-              estado.recargar();
+              alAbrir();
+              cerrar();
             }}
           />
         </Modal>

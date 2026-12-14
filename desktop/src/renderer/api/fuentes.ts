@@ -1,57 +1,43 @@
 /**
- * Fuentes de datos de la interfaz.
+ * Fuentes de datos de la interfaz: cada función llama a su servicio por IPC.
  *
- * Cada etapa reemplaza su función por la llamada a su servicio. Mientras un servicio no
- * existe, su función devuelve una lista vacía: nunca datos inventados en la app real.
+ *   listarProductos         → productos:listar (etapa 3)
+ *   listarMovimientosDelDia → registro:delDia: ventas y caja de hoy (etapas 4 y 5)
+ *   listarUltimasVentas     → ventas:listar (etapa 5)
+ *   resumenDelDia           → ventas:resumenDelDia (etapa 5)
  *
- *   listarProductos         → etapa 3, conectada (window.kiosquito.productos.listar)
- *   listarMovimientosDelDia → etapa 4, conectada para la caja; las ventas se suman en la etapa 5
- *   listarUltimasVentas     → etapa 5 (window.kiosquito.ventas.ultimas)
- *   resumenDelDia           → etapa 7 (window.kiosquito.reportes.resumenDelDia)
- *
- * Con `npm run build:demo` (y solo así) las ventas y movimientos de caja salen de demo.ts, y
- * los productos de demostración se cargan en la base real a través de los servicios.
+ * Con `npm run build:demo` (y solo así), antes de la primera consulta se cargan datos de
+ * ejemplo en la base a través de los mismos servicios (productos, caja y ventas): la app
+ * muestra siempre datos guardados de verdad, nunca listas inventadas.
  */
-import type { MovimientoRegistro, Producto, ResumenVenta } from '../../shared/modelos';
+import type { MovimientoRegistro, Producto, ResumenDelDia, ResumenVenta } from '../../shared/modelos';
 import { llamar } from './llamar';
 
 /** Constante resuelta al compilar: en la compilación normal es false y la rama demo desaparece. */
 export const DATOS_DEMO = import.meta.env.VITE_DATOS_DEMO === '1';
 
-/** Todos los productos, incluidos inactivos y dados de baja (cada pantalla filtra lo suyo). */
-export async function listarProductos(): Promise<Producto[]> {
-  const productos = await llamar(window.kiosquito.productos.listar());
-  if (DATOS_DEMO && productos.length === 0) {
-    const sembrados = await (await import('./demo')).sembrarProductosDemo();
-    if (sembrados) return llamar(window.kiosquito.productos.listar());
-  }
-  return productos;
+async function preparar(): Promise<void> {
+  if (DATOS_DEMO) await (await import('./demo')).prepararDemo();
 }
 
-/** Ingresos y egresos de caja de hoy (y, desde la etapa 5, las ventas). */
+/** Todos los productos, incluidos inactivos y dados de baja (cada pantalla filtra lo suyo). */
+export async function listarProductos(): Promise<Producto[]> {
+  await preparar();
+  return llamar(window.kiosquito.productos.listar());
+}
+
+/** Ventas e ingresos/egresos de caja de hoy, del más nuevo al más viejo. */
 export async function listarMovimientosDelDia(): Promise<MovimientoRegistro[]> {
-  let movimientos = await llamar(window.kiosquito.caja.movimientosDelDia());
-  if (DATOS_DEMO) {
-    const demo = await import('./demo');
-    if (movimientos.length === 0 && (await demo.sembrarCajaDemo())) {
-      movimientos = await llamar(window.kiosquito.caja.movimientosDelDia());
-    }
-    return [...demo.VENTAS_REGISTRO_DEMO, ...movimientos].sort((a, b) => b.fecha.localeCompare(a.fecha));
-  }
-  return movimientos;
+  await preparar();
+  return llamar(window.kiosquito.registro.delDia());
 }
 
 export async function listarUltimasVentas(limite: number): Promise<ResumenVenta[]> {
-  if (DATOS_DEMO) return (await import('./demo')).VENTAS_DEMO.slice(0, limite);
-  return [];
-}
-
-export interface ResumenDelDia {
-  totalVendidoCentavos: number;
-  cantidadVentas: number;
+  await preparar();
+  return (await llamar(window.kiosquito.ventas.listar({ limite }))).ventas;
 }
 
 export async function resumenDelDia(): Promise<ResumenDelDia> {
-  if (DATOS_DEMO) return (await import('./demo')).RESUMEN_DEMO;
-  return { totalVendidoCentavos: 0, cantidadVentas: 0 };
+  await preparar();
+  return llamar(window.kiosquito.ventas.resumenDelDia());
 }

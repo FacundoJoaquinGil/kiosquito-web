@@ -6,7 +6,8 @@
  *
  * Sirven para revisar cómo se ve y se comporta cada pantalla con un comercio típico.
  */
-import type { MetodoPago, MovimientoRegistro, ResumenVenta } from '../../shared/modelos';
+import { calcularImporte } from '../../shared/dinero';
+import type { MetodoPago } from '../../shared/modelos';
 
 type Fila = [codigo: string, nombre: string, categoria: string, precioPesos: number, stock: number, minimo: number | null, kg?: boolean];
 
@@ -81,39 +82,17 @@ export async function sembrarProductosDemo(): Promise<boolean> {
   return true;
 }
 
-function haceMinutos(minutos: number): string {
-  return new Date(Date.now() - minutos * 60_000).toISOString();
-}
-
-const VENTAS: Array<[minutos: number, detalle: string, pesos: number, metodo: MetodoPago]> = [
-  [4, 'Coca-Cola 500 ml x2, Alfajor triple chocolate', 5100, 'EFECTIVO'],
-  [11, 'Cigarrillos box 20, Encendedor', 5500, 'TARJETA'],
-  [19, 'Queso cremoso 0,25 kg, Pan lactal blanco', 6025, 'TRANSFERENCIA'],
-  [27, 'Agua mineral 500 ml', 1100, 'EFECTIVO'],
-  [42, 'Yerba mate 500 g, Azúcar 1 kg', 5400, 'EFECTIVO'],
-  [58, 'Papas fritas clásicas 145 g, Cerveza lata 473 ml x2', 8100, 'TRANSFERENCIA'],
-  [75, 'Chicles menta x10 x3', 2100, 'EFECTIVO'],
-  [96, 'Leche entera 1 l x2, Medialunas x6', 6900, 'TARJETA'],
+/** Ventas de ejemplo: [productos por código y cantidad en milésimas], medio de pago. */
+const VENTAS: Array<[items: Array<[codigo: string, milesimas: number]>, metodo: MetodoPago]> = [
+  [[['7790895000997', 2000], ['7790040123456', 1000]], 'EFECTIVO'],
+  [[['7790100000301', 1000], ['7790100000325', 1000]], 'TARJETA'],
+  [[['QUESO-01', 250], ['7798000000280', 1000]], 'TRANSFERENCIA'],
+  [[['7798062540018', 1000]], 'EFECTIVO'],
+  [[['7790060000204', 1000], ['7790060000211', 1000]], 'EFECTIVO'],
+  [[['7790310000155', 1000], ['7792799000417', 2000]], 'TRANSFERENCIA'],
+  [[['7790580100018', 3000]], 'EFECTIVO'],
+  [[['7791620000259', 2000], ['7798000000297', 1000]], 'TARJETA'],
 ];
-
-export const VENTAS_DEMO: ResumenVenta[] = VENTAS.map(([minutos, detalle, pesos, metodo], indice) => ({
-  id: `venta-demo-${indice}`,
-  numero: 1048 - indice,
-  fecha: haceMinutos(minutos),
-  detalle,
-  totalCentavos: pesos * 100,
-  metodoPago: metodo,
-}));
-
-/** Ventas simuladas para el Registro (las ventas reales llegan en la etapa 5). */
-export const VENTAS_REGISTRO_DEMO: MovimientoRegistro[] = VENTAS_DEMO.map((venta) => ({
-  id: `mov-${venta.id}`,
-  tipo: 'VENTA' as const,
-  descripcion: venta.detalle,
-  detalle: `Venta #${venta.numero}`,
-  fecha: venta.fecha,
-  importeCentavos: venta.totalCentavos,
-}));
 
 /**
  * Abre la caja y registra ingresos y egresos de ejemplo a través de los servicios reales.
@@ -130,7 +109,45 @@ export async function sembrarCajaDemo(): Promise<boolean> {
   return true;
 }
 
-export const RESUMEN_DEMO = {
-  totalVendidoCentavos: VENTAS_DEMO.reduce((total, venta) => total + venta.totalCentavos, 0),
-  cantidadVentas: VENTAS_DEMO.length,
-};
+
+async function sembrarVentasDemo(): Promise<void> {
+  const productos = await window.kiosquito.productos.listar();
+  if (!productos.ok) return;
+  const porCodigo = new Map(productos.datos.map((p) => [p.codigo, p]));
+  for (const [indice, [items, metodo]] of VENTAS.entries()) {
+    const lineas = items.flatMap(([codigo, milesimas]) => {
+      const producto = porCodigo.get(codigo);
+      return producto ? [{ producto, milesimas }] : [];
+    });
+    const total = lineas.reduce((suma, l) => suma + calcularImporte(l.producto.precioCentavos, l.milesimas), 0);
+    if (lineas.length === 0) continue;
+    // Clave fija: si ya se cargó, el servicio devuelve la misma venta sin repetirla.
+    await window.kiosquito.ventas.registrar({
+      claveIdempotencia: `demo-venta-${indice + 1}`,
+      items: lineas.map((l) => ({ productoId: l.producto.id, cantidadMilesimas: l.milesimas })),
+      metodoPago: metodo,
+      pagaConCentavos: null,
+      totalEsperadoCentavos: total,
+    });
+  }
+}
+
+let preparacion: Promise<void> | null = null;
+
+/**
+ * Carga, una sola vez por apertura, los datos de ejemplo que falten: productos, caja abierta
+ * con ingresos y egresos, y ventas. Todo pasa por los servicios reales; si la sesión es de
+ * empleado, lo que solo puede hacer el propietario simplemente no se carga.
+ */
+export function prepararDemo(): Promise<void> {
+  preparacion ??= (async () => {
+    const productos = await window.kiosquito.productos.listar();
+    if (productos.ok && productos.datos.length === 0) await sembrarProductosDemo();
+    const registro = await window.kiosquito.registro.delDia();
+    if (registro.ok && registro.datos.length === 0) {
+      await sembrarCajaDemo();
+      await sembrarVentasDemo();
+    }
+  })();
+  return preparacion;
+}

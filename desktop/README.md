@@ -121,7 +121,22 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - La base garantiza (migración 0004): una sola caja abierta, movimientos solo en la abierta, movimientos y
   sesiones cerradas inmutables, y esperado correcto al cerrar.
 - El empleado abre, registra y cierra; el historial de cierres es solo del propietario.
-- El Registro del día muestra los ingresos y egresos de hoy (las ventas se suman en la etapa 5).
+- El Registro del día muestra las ventas y los ingresos y egresos de hoy.
+
+## Ventas (etapa 5)
+
+- Cobro sin mouse: el lector escribe el código y Enter (suma una unidad); `6*` antes del código suma seis;
+  `+` y `−` con el buscador vacío cambian el último producto; los productos por kilo piden el peso en gramos;
+  `F2` cobra; `1` efectivo, `2` transferencia, `3` tarjeta; `Enter` confirma; `Esc` vuelve. En efectivo, «paga con»
+  es opcional y muestra el vuelto.
+- Una transacción por venta: clave de idempotencia (un doble Enter no la duplica), caja abierta obligatoria,
+  precio y stock releídos y total calculado en el proceso principal (si no coincide con el de la pantalla se
+  rechaza), ítems con los datos del producto congelados, movimientos de stock y efectivo en la caja.
+- La base impide borrar o modificar ventas e ítems y vender con la caja cerrada (migración 0005).
+- Historial: el Registro y el Inicio abren el detalle de cada venta; Administración tiene el historial completo.
+  El empleado ve solo las ventas de hoy.
+- `tests/ventas.test.ts`: doble clic y diez clics simultáneos, stock insuficiente sin efectos, corte simulado
+  después de cada paso y un proceso matado con la transacción a medio escribir.
 
 ## Pendiente de la etapa 0
 

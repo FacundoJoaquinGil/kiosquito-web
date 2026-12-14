@@ -110,3 +110,45 @@ describe('búsqueda', () => {
     expect(horaCorta(mediodia)).toBe('12:26');
   });
 });
+
+describe('lector de códigos y teclado de la venta', () => {
+  const lista = [
+    producto({ id: 1, codigo: '7790040123456', nombre: 'Alfajor triple' }),
+    producto({ id: 2, codigo: 'QUESO-01', nombre: 'Queso cremoso', unidadVenta: 'KG' }),
+    producto({ id: 3, codigo: '7790895000997', nombre: 'Coca-Cola 500 ml' }),
+    producto({ id: 4, codigo: '7790895001239', nombre: 'Coca-Cola 2,25 l' }),
+  ];
+
+  it('interpreta "N*" como cantidad y el resto como código o búsqueda', async () => {
+    const { interpretarEntrada } = await import('../src/renderer/features/venta/escaneo');
+    expect(interpretarEntrada('6*7790040123456')).toEqual({ multiplicador: 6, termino: '7790040123456' });
+    expect(interpretarEntrada(' 2 * queso ')).toEqual({ multiplicador: 2, termino: 'queso' });
+    expect(interpretarEntrada('alfajor')).toEqual({ multiplicador: 1, termino: 'alfajor' });
+    expect(interpretarEntrada('0*x').multiplicador).toBe(1);
+  });
+
+  it('Enter agrega el código exacto o el único resultado; si hay varios, ninguno', async () => {
+    const { productoParaEnter } = await import('../src/renderer/features/venta/escaneo');
+    expect(productoParaEnter(lista, '7790040123456')?.id).toBe(1);
+    expect(productoParaEnter(lista, 'queso-01')?.id).toBe(2);
+    expect(productoParaEnter(lista, 'alfajor')?.id).toBe(1);
+    expect(productoParaEnter(lista, 'coca')).toBeNull();
+    expect(productoParaEnter(lista, '')).toBeNull();
+  });
+
+  it('las líneas del carrito toman el precio actual y pierden productos dados de baja', async () => {
+    const { actualizarLineas, disponibleParaAgregar } = await import('../src/renderer/features/venta/carrito');
+    const lineas = [
+      { producto: lista[0]!, cantidadMilesimas: 2000 },
+      { producto: lista[2]!, cantidadMilesimas: 1000 },
+    ];
+    const nuevos = new Map([
+      [1, { ...lista[0]!, precioCentavos: 999 }],
+      [3, { ...lista[2]!, eliminado: true }],
+    ]);
+    const actualizadas = actualizarLineas(lineas, nuevos);
+    expect(actualizadas).toHaveLength(1);
+    expect(actualizadas[0]?.producto.precioCentavos).toBe(999);
+    expect(disponibleParaAgregar(lineas, lista[0]!)).toBe(8000);
+  });
+});

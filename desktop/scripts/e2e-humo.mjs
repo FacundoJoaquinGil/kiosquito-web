@@ -149,6 +149,7 @@ async function abrirYLeer(capturar, textoInicial) {
         await pasos(PASOS_CAJA.slice(2));
         const historial = await cdp.evaluar('window.kiosquito.caja.historial({})');
         pantallas.cierre = historial?.datos?.sesiones?.[0];
+        pantallas.listaVentas = (await cdp.evaluar('window.kiosquito.ventas.listar({})'))?.datos?.ventas;
       }
       await pasos(PASOS_EMPLEADO);
       // Como empleado: el menú no ofrece pantallas del propietario y la ruta directa vuelve a Ventas.
@@ -279,6 +280,11 @@ const AYUDAS_DOM = `
     campo.dispatchEvent(new Event('change', { bubbles: true }));
     await esperarMs(150);
   };
+  const tecla = async (selector, key) => {
+    const destino = selector ? document.querySelector(selector) : document;
+    destino.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    await esperarMs(150);
+  };
   const escape = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await esperarMs(150); };
 `;
 
@@ -309,18 +315,32 @@ const PASOS_STOCK = [
 const PASOS_CAJA = [
   ['venta-caja-cerrada', "location.hash = '#/ventas'; await esperarMs(500);", 'La caja está cerrada'],
   ['caja-abrir-desde-venta', "await clic('.aviso-caja button'); await esperarMs(200); await escribirEn('.modal .caja-form input', 0, '20000'); await clic('.modal .caja-form button[type=submit]'); await esperarMs(500);", 'Nueva venta'],
+  // Ventas por teclado y lector (etapa 5), con la caja recién abierta.
+  ['venta-escaneo', "await escribir('.ventas-buscador input', '2*7790040123456'); await tecla('.ventas-buscador input', 'Enter');", '2 productos'],
+  ['venta-mas', "await tecla('.ventas-buscador input', '+');", '3 productos'],
+  ['venta-kilo', "await escribir('.ventas-buscador input', 'queso'); await tecla('.ventas-buscador input', 'Enter'); await esperarMs(200);", 'Peso en gramos'],
+  ['venta-kilo-agregado', "await escribirEn('#formulario-peso input', 0, '250'); await clic('.modal__pie .boton--primario'); await esperarMs(200);", '4 productos'],
+  ['venta-cobro', "await tecla(null, 'F2'); await esperarMs(200);", 'Paga con'],
+  ['venta-vuelto', "await escribirEn('.finalizar-paga-con input', 0, '10000');", 'Vuelto'],
+  ['venta-confirmada', "await tecla('.finalizar-paga-con input', 'Enter'); await esperarMs(600);", 'Venta #1 registrada'],
+  [
+    'venta-tarjeta',
+    "await escribir('.ventas-buscador input', '7790040123456'); await tecla('.ventas-buscador input', 'Enter'); await tecla(null, 'F2'); await esperarMs(200); await tecla('.finalizar-venta', '3'); const panel = document.querySelector('.finalizar-venta'); panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await esperarMs(800);",
+    'Venta #2 registrada',
+  ],
   ['caja-abierta', "location.hash = '#/caja'; await esperarMs(500);", 'Efectivo esperado'],
   ['caja-ingreso', "await clicTexto('.caja__acciones button', '+ Ingreso'); await escribirEn('#formulario-movimiento-caja input', 0, '5000'); await escribirEn('#formulario-movimiento-caja input', 1, 'Cambio del banco'); await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Ingreso registrado.'],
   ['caja-egreso', "await clicTexto('.caja__acciones button', '− Egreso'); await escribirEn('#formulario-movimiento-caja input', 0, '3500,50'); await escribirEn('#formulario-movimiento-caja input', 1, 'Compra de bolsas'); await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Egreso registrado.'],
-  ['registro-caja', "location.hash = '#/registro'; await esperarMs(600);", 'Compra de bolsas'],
-  ['caja-arqueo', "location.hash = '#/caja'; await esperarMs(500); await clicTexto('.caja__acciones button', 'Cerrar caja'); await escribirEn('#formulario-cierre input', 0, '21000');", 'Faltan'],
+  ['registro-caja', "location.hash = '#/registro'; await esperarMs(600);", 'Venta #1 · Efectivo'],
+  ['registro-detalle-venta', "await clic('.registro-item--clic', 1); await esperarMs(500);", 'Vuelto'],
+  ['caja-arqueo', "await escape(); location.hash = '#/caja'; await esperarMs(500); await clicTexto('.caja__acciones button', 'Cerrar caja'); await escribirEn('#formulario-cierre input', 0, '21000');", 'Faltan'],
   ['caja-cerrada', "await clic('.modal__pie .boton--primario'); await esperarMs(600);", 'Caja cerrada'],
   ['caja-historial', "await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Historial de cierres'],
 ];
 
 /** Interacciones con datos de demostración: [captura, acción, texto que debe aparecer]. */
 const PASOS_DEMO = [
-  ['venta-carrito', "location.hash = '#/ventas'; await esperarMs(400); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 8); await clic('.producto-card:not(:disabled)', 14);", 'Finalizar venta'],
+  ['venta-carrito', "location.hash = '#/ventas'; await esperarMs(400); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 8); await clic('.producto-card:not(:disabled)', 14);", 'Cobrar (F2)'],
   ['venta-busqueda', "await escribir('.ventas-buscador input', 'queso');", 'Queso cremoso'],
   ['venta-categoria', "await escribir('.ventas-buscador input', ''); await clicTexto('.categoria-btn', 'Golosinas');", 'Alfajor'],
   ['venta-finalizar', "await clic('.btn-cobrar'); await clicTexto('.finalizar-metodo', 'Transferencia');", 'Método de pago'],
@@ -352,9 +372,17 @@ try {
     for (const [nombre] of PASOS_CAJA) verificar(primera.pantallas[nombre] === true, `caja: ${nombre}`);
     verificar(primera.pantallas.avisoCajaOculto === true, 'al abrir la caja desde la venta, el aviso desaparece');
     const cierre = primera.pantallas.cierre;
+    const [tarjeta, efectivo] = primera.pantallas.listaVentas ?? [];
+    verificar(primera.pantallas.listaVentas?.length === 2, `doble Enter al cobrar con tarjeta registró una sola venta (${primera.pantallas.listaVentas?.length} ventas)`);
     verificar(
-      cierre?.esperadoCentavos === 2149950 && cierre?.contadoCentavos === 2100000 && cierre?.diferenciaCentavos === -49950,
-      `el cierre guardó esperado 21.499,50, contado 21.000 y faltante 499,50 (${cierre?.esperadoCentavos} / ${cierre?.diferenciaCentavos})`,
+      efectivo?.totalCentavos === 762500 && efectivo?.metodoPago === 'EFECTIVO' && efectivo?.detalle === 'Alfajor triple x3, Queso cremoso 0,25 kg',
+      `venta por teclado: 3 alfajores + 250 g de queso = $ 7.625 en efectivo (${efectivo?.totalCentavos}, ${efectivo?.detalle})`,
+    );
+    verificar(tarjeta?.totalCentavos === 150000 && tarjeta?.metodoPago === 'TARJETA', 'venta con tarjeta (tecla 3) de $ 1.500');
+    // Caja: 20.000 + venta en efectivo 7.625 + ingreso 5.000 − egreso 3.500,50 = 29.124,50 (la tarjeta no entra).
+    verificar(
+      cierre?.esperadoCentavos === 2912450 && cierre?.contadoCentavos === 2100000 && cierre?.diferenciaCentavos === -812450,
+      `el cierre guardó esperado 29.124,50 (con la venta en efectivo), contado 21.000 y faltante 8.124,50 (${cierre?.esperadoCentavos} / ${cierre?.diferenciaCentavos})`,
     );
     for (const [nombre] of PASOS_CAJA_EMPLEADO) verificar(primera.pantallas[nombre] === true, `caja como empleado: ${nombre}`);
     verificar(primera.pantallas.cajaEmpleado === true, 'el empleado no ve el historial de cierres');

@@ -3,19 +3,23 @@
  * entre períodos son de Premium. Las contraseñas se gestionan en Ajustes.
  */
 import { formatearDinero } from '../../../shared/dinero';
-import type { Producto } from '../../../shared/modelos';
-import { listarProductos, resumenDelDia, type ResumenDelDia } from '../../api/fuentes';
+import type { Producto, ResumenDelDia } from '../../../shared/modelos';
+import { listarProductos, resumenDelDia } from '../../api/fuentes';
 import { useDatos } from '../../api/useDatos';
 import alerta from '../../assets/iconos/adventencia.svg';
 import ventasIcono from '../../assets/iconos/ingresos.svg';
 import ingresosIcono from '../../assets/iconos/registrodia.svg';
-import UltimasVentas from '../panel/UltimasVentas';
+import HistorialVentas from '../historial/HistorialVentas';
 import { productosAReponer } from '../productos/estadoStock';
 import AdminMetricCard from './AdminMetricCard';
 import './PanelAdministracion.css';
 
 export default function PaginaAdministracion() {
-  const { datos: resumen } = useDatos<ResumenDelDia>(resumenDelDia, { totalVendidoCentavos: 0, cantidadVentas: 0 });
+  const { datos: resumen } = useDatos<ResumenDelDia>(resumenDelDia, {
+    totalVendidoCentavos: 0,
+    cantidadVentas: 0,
+    porMetodo: { EFECTIVO: 0, TRANSFERENCIA: 0, TARJETA: 0 },
+  });
   const { datos: productos } = useDatos<Producto[]>(listarProductos, []);
   const aReponer = productosAReponer(productos).length;
 
@@ -55,11 +59,11 @@ export default function PaginaAdministracion() {
         <section className="admin-last-sales">
           <div className="admin-section-heading">
             <div>
-              <h2>Últimos registros de ventas</h2>
-              <p>Actividad reciente registrada en el comercio</p>
+              <h2>Historial de ventas</h2>
+              <p>Todas las ventas, de la más nueva a la más vieja. Tocá una para ver el detalle.</p>
             </div>
           </div>
-          <UltimasVentas />
+          <HistorialVentas />
         </section>
       </div>
     </main>

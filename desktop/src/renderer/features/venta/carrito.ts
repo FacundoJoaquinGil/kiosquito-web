@@ -55,6 +55,7 @@ export function reducirCarrito(lineas: LineaCarrito[], accion: AccionCarrito): L
       return lineas.filter((linea) => linea.producto.id !== accion.id);
     case 'vaciar':
       return [];
+
   }
 }
 
@@ -76,4 +77,22 @@ export function cantidadArticulos(lineas: readonly LineaCarrito[]): number {
 
 export function puedeAumentar(linea: LineaCarrito): boolean {
   return cabeEnStock(linea.producto, linea.cantidadMilesimas + PASO);
+}
+
+/** Cuánto más se puede agregar de un producto sin superar su stock, contando lo que ya está en el carrito. */
+export function disponibleParaAgregar(lineas: readonly LineaCarrito[], producto: Producto): number {
+  const enCarrito = lineas.find((linea) => linea.producto.id === producto.id)?.cantidadMilesimas ?? 0;
+  return producto.stockMilesimas - enCarrito;
+}
+
+/**
+ * Las líneas con el producto en su versión actual (precio y stock al día). Un producto que
+ * se dio de baja o se pausó mientras estaba en el carrito sale del carrito.
+ */
+export function actualizarLineas(lineas: readonly LineaCarrito[], productos: ReadonlyMap<number, Producto>): LineaCarrito[] {
+  return lineas.flatMap((linea) => {
+    const actual = productos.get(linea.producto.id);
+    if (!actual || actual.eliminado || !actual.activo) return [];
+    return [actual === linea.producto ? linea : { ...linea, producto: actual }];
+  });
 }

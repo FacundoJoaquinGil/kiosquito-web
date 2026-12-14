@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 
 import { formatearDinero } from '../../../shared/dinero';
@@ -7,12 +8,14 @@ import { useDatos } from '../../api/useDatos';
 import vertodo from '../../assets/iconos/vertodo.svg';
 import '../../styles/dashboardCard.css';
 import { horaCorta } from '../../ui/texto';
+import ModalDetalleVenta from '../historial/componentes/ModalDetalleVenta';
 import './UltimasVentas.css';
 
 const CANTIDAD = 5;
 
 export default function UltimasVentas() {
   const { datos: ventas, cargando } = useDatos<ResumenVenta[]>(() => listarUltimasVentas(CANTIDAD), []);
+  const [detalle, setDetalle] = useState<number | null>(null);
 
   return (
     <div className="dashboard-card">
@@ -34,7 +37,13 @@ export default function UltimasVentas() {
           </li>
         )}
         {ventas.map((venta) => (
-          <li key={venta.id} className="dashboard-list-item registro-item">
+          <li
+            key={venta.id}
+            className="dashboard-list-item registro-item registro-item--clic"
+            tabIndex={0}
+            onClick={() => setDetalle(venta.id)}
+            onKeyDown={(e) => e.key === 'Enter' && setDetalle(venta.id)}
+          >
             <div className="registro-id">{venta.numero}</div>
             <div className="registro-info">
               <span>{venta.detalle}</span>
@@ -46,6 +55,7 @@ export default function UltimasVentas() {
           </li>
         ))}
       </ul>
+      {detalle !== null && <ModalDetalleVenta ventaId={detalle} alCerrar={() => setDetalle(null)} />}
     </div>
   );
 }

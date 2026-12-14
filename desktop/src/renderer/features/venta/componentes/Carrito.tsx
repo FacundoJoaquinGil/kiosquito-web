@@ -12,27 +12,23 @@ interface CarritoProps {
   lineas: LineaCarrito[];
   articulos: number;
   total: number;
+  cajaAbierta: boolean;
+  cobrando: boolean;
   metodoPago: MetodoPago;
-  finalizando: boolean;
+  pagaCon: string;
+  enviando: boolean;
+  errorCobro: string | null;
   onDespachar: Dispatch<AccionCarrito>;
+  onCobrar: () => void;
   onCambiarMetodo: (metodo: MetodoPago) => void;
-  onFinalizar: () => void;
+  onCambiarPagaCon: (valor: string) => void;
   onVolver: () => void;
+  onConfirmar: (pagaConCentavos: number | null) => void;
   onCancelarVenta: () => void;
 }
 
-export default function Carrito({
-  lineas,
-  articulos,
-  total,
-  metodoPago,
-  finalizando,
-  onDespachar,
-  onCambiarMetodo,
-  onFinalizar,
-  onVolver,
-  onCancelarVenta,
-}: CarritoProps) {
+export default function Carrito(props: CarritoProps) {
+  const { lineas, articulos, total, cobrando } = props;
   return (
     <aside className="carrito" aria-label="Carrito">
       <div className="carrito-header">
@@ -47,25 +43,36 @@ export default function Carrito({
       </div>
 
       <div className="carrito-lista">
-        {finalizando ? (
-          <FinalizarVenta metodoPago={metodoPago} total={total} onCambiarMetodo={onCambiarMetodo} onVolver={onVolver} />
+        {cobrando ? (
+          <FinalizarVenta
+            metodoPago={props.metodoPago}
+            total={total}
+            pagaCon={props.pagaCon}
+            enviando={props.enviando}
+            error={props.errorCobro}
+            onCambiarMetodo={props.onCambiarMetodo}
+            onCambiarPagaCon={props.onCambiarPagaCon}
+            onVolver={props.onVolver}
+            onConfirmar={props.onConfirmar}
+          />
         ) : lineas.length === 0 ? (
           <div className="carrito-vacio">
             <img src={carritoImg} alt="" className="carrito-vacio-icono" />
             <h3>Tu carrito está vacío</h3>
-            <p>Agregá productos para comenzar.</p>
+            <p>Escaneá un código o elegí un producto.</p>
           </div>
         ) : (
-          lineas.map((linea) => <CarritoItem key={linea.producto.id} linea={linea} onDespachar={onDespachar} />)
+          lineas.map((linea) => <CarritoItem key={linea.producto.id} linea={linea} onDespachar={props.onDespachar} />)
         )}
       </div>
 
-      {!finalizando && (
+      {!cobrando && (
         <ResumenVenta
           total={total}
           tieneProductos={lineas.length > 0}
-          onFinalizarVenta={onFinalizar}
-          onCancelarVenta={onCancelarVenta}
+          cajaAbierta={props.cajaAbierta}
+          onCobrar={props.onCobrar}
+          onCancelarVenta={props.onCancelarVenta}
         />
       )}
     </aside>

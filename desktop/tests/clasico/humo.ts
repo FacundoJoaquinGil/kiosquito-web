@@ -97,6 +97,20 @@ async function principal(): Promise<void> {
     const cierre = await procesar('caja:cerrar', origen, { contadoCentavos: 70000, nota: '' });
     assert.ok(cierre.ok && (cierre.datos as { diferenciaCentavos: number }).diferenciaCentavos === -5000);
     assert.throws(() => db.prepare('DELETE FROM movimientos_caja').run(), /CAJA_INMUTABLE/);
+
+    // 8. Venta (etapa 5): transacción completa e idempotencia en SQLite 3.45.
+    assert.ok((await procesar('caja:abrir', origen, { montoInicialCentavos: 0, nota: '' })).ok);
+    const pedido = {
+      claveIdempotencia: 'humo-clasico-1',
+      items: [{ productoId, cantidadMilesimas: 250 }],
+      metodoPago: 'EFECTIVO',
+      pagaConCentavos: 500000,
+      totalEsperadoCentavos: 312500,
+    };
+    const [primeraVenta, repetida] = await Promise.all([procesar('ventas:registrar', origen, pedido), procesar('ventas:registrar', origen, pedido)]);
+    assert.ok(primeraVenta.ok && repetida.ok);
+    assert.strictEqual((primeraVenta.datos as { id: number }).id, (repetida.datos as { id: number }).id);
+    assert.strictEqual((primeraVenta.datos as { vueltoCentavos: number }).vueltoCentavos, 187500);
     await procesar('acceso:cerrarSesion', origen, undefined);
     const ingreso = await procesar('acceso:iniciarSesion', origen, { rol: 'EMPLOYEE', contrasena: '4321' });
     assert.ok(ingreso.ok && sesion.rol() === 'EMPLOYEE');

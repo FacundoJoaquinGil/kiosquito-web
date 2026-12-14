@@ -94,3 +94,10 @@
 .content .registro-header {
   margin-bottom: var(--pagina-separacion);
 }
+
+/* Avisos de la pantalla de venta (caja cerrada, venta registrada, errores): mismo margen que el buscador. */
+.content .ventas-productos > .aviso-caja,
+.content .ventas-productos > .venta-registrada,
+.content .ventas-productos > .aviso {
+  margin: 0 var(--pagina-margen) var(--pagina-separacion-chica);
+}
