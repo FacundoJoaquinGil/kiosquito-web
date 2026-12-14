@@ -4,12 +4,15 @@ import '../estilos/stockFiltros.css';
 interface StockFiltrosProps {
   filtroActivo: FiltroStock;
   onFiltroChange: (filtro: FiltroStock) => void;
+  /** «Dados de baja» solo aparece para el propietario y si hay alguno. */
+  mostrarBajas: boolean;
 }
 
-export default function StockFiltros({ filtroActivo, onFiltroChange }: StockFiltrosProps) {
+export default function StockFiltros({ filtroActivo, onFiltroChange, mostrarBajas }: StockFiltrosProps) {
+  const filtros = FILTROS_STOCK.filter((f) => f !== 'Dados de baja' || mostrarBajas || filtroActivo === f);
   return (
     <div className="stock-filtros">
-      {FILTROS_STOCK.map((filtro) => (
+      {filtros.map((filtro) => (
         <button
           key={filtro}
           type="button"

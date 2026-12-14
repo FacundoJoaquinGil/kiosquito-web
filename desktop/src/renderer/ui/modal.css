@@ -1,0 +1,120 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(31, 41, 55, 0.38);
+  animation: fade-in var(--transition-normal) var(--ease-out);
+}
+
+.modal__ventana {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100vh - 48px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--background-secondary);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  animation: slide-up var(--transition-normal) var(--ease-out);
+}
+
+.modal__ventana--normal {
+  max-width: 560px;
+}
+
+.modal__ventana--amplio {
+  max-width: 760px;
+}
+
+.modal__encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal__titulos {
+  min-width: 0;
+}
+
+.modal__etiqueta {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.modal__encabezado h2 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.modal__cerrar {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal__cerrar:hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+.modal__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+}
+
+.modal__pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+.modal__pie .aviso {
+  flex: 1;
+}
+
+/* Grilla de formularios dentro de un modal. */
+.modal__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
+}
+
+.modal__grilla-completa {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .modal__grilla {
+    grid-template-columns: 1fr;
+  }
+}

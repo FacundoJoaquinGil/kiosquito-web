@@ -137,6 +137,14 @@ async function abrirYLeer(capturar, textoInicial) {
         await capturar(ruta);
       }
       if (demo) await pasos(PASOS_DEMO);
+      else {
+        await pasos(PASOS_STOCK);
+        // La base guardó exactamente lo que se hizo en pantalla: 24 + 12 + ajuste a 30 − corrección de 2 = 28.
+        const lista = await cdp.evaluar('window.kiosquito.productos.listar()');
+        const alfajor = lista?.datos?.find((p) => p.nombre === 'Alfajor triple');
+        pantallas.stockAlfajor = alfajor?.stockMilesimas;
+        pantallas.categoriaAlfajor = alfajor?.categoria;
+      }
       await pasos(PASOS_EMPLEADO);
       // Como empleado: el menú no ofrece pantallas del propietario y la ruta directa vuelve a Ventas.
       pantallas.menuEmpleado = await cdp.evaluar(
@@ -148,6 +156,18 @@ async function abrirYLeer(capturar, textoInicial) {
       // Y aunque alguien llame al IPC a mano desde la ventana, el proceso principal lo rechaza.
       ipcEmpleado.obtener = await cdp.evaluar('window.kiosquito.comercio.obtener()');
       ipcEmpleado.cambiar = await cdp.evaluar("window.kiosquito.acceso.cambiarContrasena({ rol: 'EMPLOYEE', nueva: '9999' })");
+      ipcEmpleado.crearProducto = await cdp.evaluar(
+        "window.kiosquito.productos.crear({ nombre: 'X', codigo: '', descripcion: '', categoriaId: null, unidadVenta: 'UNIDAD', precioCentavos: 100, stockMinimoMilesimas: null, stockInicialMilesimas: 0 })",
+      );
+      ipcEmpleado.ajustarStock = await cdp.evaluar(
+        "window.kiosquito.stock.ajustar({ modo: 'CONTEO', productoId: 1, stockRealMilesimas: 0, nota: '' })",
+      );
+      if (!demo) {
+        await pasos(PASOS_STOCK_EMPLEADO);
+        pantallas.stockEmpleado = await cdp.evaluar(
+          "!document.querySelector('.stock-new-button') && ![...document.querySelectorAll('.detalle-acciones button')].some((b) => b.textContent === 'Ajustar stock' || b.textContent === 'Eliminar')",
+        );
+      }
       ipcEmpleado.reconfigurar = await cdp.evaluar(
         "window.kiosquito.comercio.configurar({ comercio: { nombre: 'X', propietario: 'Y', cuit: '', direccion: '', telefono: '' }, contrasenaPropietario: 'otra-clave-1', contrasenaEmpleado: '5555' })",
       );
@@ -203,11 +223,17 @@ const PASOS_EMPLEADO = [
   ['empleado-ventas', `await escribir('input[name=contrasena]', '${CONTRASENA_EMPLEADO}'); await clic('.acceso__enviar');`, 'Nueva venta'],
 ];
 
+/** El empleado consulta el stock y registra un ingreso, sin acciones del propietario. */
+const PASOS_STOCK_EMPLEADO = [
+  ['empleado-stock', "location.hash = '#/stock'; await esperarMs(500);", 'registrá la mercadería que llega'],
+  ['empleado-ingreso', "await clic('.producto-stock-row:not(.producto-stock-row--vacia)', 0); await esperarMs(300); await clicTexto('.detalle-acciones button', '+ Ingresar mercadería'); await escribirEn('.stock-form input', 0, '6'); await clic('.stock-form button[type=submit]'); await esperarMs(500);", 'Ingreso registrado'],
+];
+
 /** El propietario olvidó la contraseña: la recupera con el código del asistente. */
 const PASOS_RECUPERACION = [
   [
     'recuperacion',
-    "await clic('.logout-button'); await esperarMs(400); await clicTexto('.roles__nombre', 'Propietario'); await clic('.acceso__olvido');",
+    "await escape(); await clic('.logout-button'); await esperarMs(400); await clicTexto('.roles__nombre', 'Propietario'); await clic('.acceso__olvido');",
     'Recuperar acceso',
   ],
   [
@@ -235,8 +261,37 @@ const AYUDAS_DOM = `
     campo.dispatchEvent(new Event('input', { bubbles: true }));
     await esperarMs(100);
   };
+  const elegir = async (selector, indice, valor) => {
+    const campo = document.querySelectorAll(selector)[indice];
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(campo, valor);
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+    await esperarMs(150);
+  };
   const escape = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await esperarMs(150); };
 `;
+
+/** Stock real (sin datos de demostración): alta, ingreso, ajuste, corrección y producto por kilo. */
+const F = '#formulario-producto input';
+const PASOS_STOCK = [
+  ['stock-vacio', "location.hash = '#/stock'; await esperarMs(500);", 'Todavía no hay productos cargados'],
+  ['producto-validacion', "await clic('.stock-new-button'); await esperarMs(200); await clic('.modal__pie .boton--primario');", 'Escribí el nombre del producto'],
+  [
+    'producto-nuevo',
+    `await escribirEn('${F}', 0, 'Alfajor triple'); await escribirEn('${F}', 1, '7790040123456'); await escribirEn('${F}', 2, '1500'); await escribirEn('${F}', 3, '24'); await escribirEn('${F}', 4, '10'); await elegir('#formulario-producto select', 1, 'nueva'); await escribirEn('${F}', 3, 'Golosinas');`,
+    'Nombre de la nueva categoría',
+  ],
+  ['producto-detalle', "await clic('.modal__pie .boton--primario'); await esperarMs(600);", 'Historial de movimientos'],
+  ['producto-ingreso', "await clicTexto('.detalle-acciones button', '+ Ingresar mercadería'); await escribirEn('.stock-form input', 0, '12'); await escribirEn('.stock-form input', 1, 'Remito 0001-123'); await clic('.stock-form button[type=submit]'); await esperarMs(500);", 'Ingreso registrado'],
+  ['producto-ajuste', "await clicTexto('.detalle-acciones button', 'Ajustar stock'); await escribirEn('.stock-form input', 0, '30'); await clic('.stock-form button[type=submit]'); await esperarMs(500);", 'Ajuste registrado'],
+  ['producto-correccion', "await clic('.historial__corregir', 1); await escribirEn('.stock-form input', 0, '10'); await escribirEn('.stock-form input', 1, 'Llegaron 10, no 12'); await clic('.stock-form button[type=submit]'); await esperarMs(500);", 'Corregido: vale +10'],
+  [
+    'producto-kilo',
+    `await escape(); await clic('.stock-new-button'); await esperarMs(200); await escribirEn('${F}', 0, 'Queso cremoso'); await elegir('#formulario-producto select', 0, 'KG'); await escribirEn('${F}', 2, '12500'); await escribirEn('${F}', 3, '2,5'); await clic('.modal__pie .boton--primario'); await esperarMs(600);`,
+    '2,5 kg',
+  ],
+  ['stock-lista', "await escape(); await esperarMs(300);", 'Queso cremoso'],
+  ['ventas-productos', "location.hash = '#/ventas'; await esperarMs(500);", 'Alfajor triple'],
+];
 
 /** Interacciones con datos de demostración: [captura, acción, texto que debe aparecer]. */
 const PASOS_DEMO = [
@@ -246,7 +301,7 @@ const PASOS_DEMO = [
   ['venta-finalizar', "await clic('.btn-cobrar'); await clicTexto('.finalizar-metodo', 'Transferencia');", 'Método de pago'],
   ['stock-filtro-bajo', "location.hash = '#/stock'; await esperarMs(400); await clicTexto('.stock-filtro', 'Stock bajo');", 'Productos registrados'],
   ['stock-pagina-2', "await clicTexto('.stock-filtro', 'Todos'); await clicTexto('.paginacion button', '2');", 'Mostrando 11'],
-  ['stock-detalle', "await clic('.producto-stock-row:not(.producto-stock-row--vacia)', 0);", 'Detalle del producto'],
+  ['stock-detalle', "await clic('.producto-stock-row:not(.producto-stock-row--vacia)', 0);", 'Historial de movimientos'],
   ['stock-reposicion', "await escape(); await clic('.reposicion-producto', 0);", 'Producto sin stock'],
   ['stock-nuevo', "await escape(); await clic('.stock-new-button');", 'Nuevo producto'],
   ['registro-egresos', "await escape(); location.hash = '#/registro'; await esperarMs(400); await clicTexto('.filtro-btn', 'Egresos');", 'Egreso manual'],
@@ -265,6 +320,13 @@ try {
   for (const [nombre] of PASOS_ASISTENTE) verificar(primera.pantallas[nombre] === true, `asistente: ${nombre}`);
   for (const [ruta] of PANTALLAS) verificar(primera.pantallas[ruta] === true, `la pantalla ${ruta} se dibuja`);
   if (demo) for (const [nombre] of PASOS_DEMO) verificar(primera.pantallas[nombre] === true, `con datos: ${nombre}`);
+  if (!demo) {
+    for (const [nombre] of PASOS_STOCK) verificar(primera.pantallas[nombre] === true, `stock: ${nombre}`);
+    verificar(primera.pantallas.stockAlfajor === 28000, `el stock guardado es la suma de los movimientos (${primera.pantallas.stockAlfajor})`);
+    verificar(primera.pantallas.categoriaAlfajor === 'Golosinas', 'la categoría creada desde el formulario quedó asignada');
+    for (const [nombre] of PASOS_STOCK_EMPLEADO) verificar(primera.pantallas[nombre] === true, `stock como empleado: ${nombre}`);
+    verificar(primera.pantallas.stockEmpleado === true, 'el empleado no ve alta, ajuste ni baja de productos');
+  }
   for (const [nombre] of PASOS_EMPLEADO) verificar(primera.pantallas[nombre] === true, `sesión: ${nombre}`);
   verificar(primera.pantallas.menuEmpleado === true, 'el empleado no ve Administración ni Ajustes');
   verificar(primera.pantallas.rutaAdminBloqueada === true, 'el empleado que abre #/admin vuelve a Ventas');

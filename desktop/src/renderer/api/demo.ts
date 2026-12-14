@@ -6,7 +6,7 @@
  *
  * Sirven para revisar cómo se ve y se comporta cada pantalla con un comercio típico.
  */
-import type { MetodoPago, MovimientoRegistro, Producto, ResumenVenta } from '../../shared/modelos';
+import type { MetodoPago, MovimientoRegistro, ResumenVenta } from '../../shared/modelos';
 
 type Fila = [codigo: string, nombre: string, categoria: string, precioPesos: number, stock: number, minimo: number | null, kg?: boolean];
 
@@ -53,24 +53,33 @@ const FILAS: Fila[] = [
   ['7790990000370', 'Tarjeta SUBE (carga)', 'Varios', 0, 0, null],
 ];
 
-const CATEGORIAS_DEMO = [...new Set(FILAS.map((fila) => fila[2]))];
-
-export const PRODUCTOS_DEMO: Producto[] = FILAS.filter((fila) => fila[3] > 0).map(
-  ([codigo, nombre, categoria, precio, stock, minimo, kg], indice) => ({
-    id: indice + 1,
-    codigo,
-    nombre,
-    descripcion: null,
-    categoriaId: CATEGORIAS_DEMO.indexOf(categoria) + 1,
-    categoria,
-    unidadVenta: kg ? 'KG' : 'UNIDAD',
-    precioCentavos: precio * 100,
-    stockMilesimas: Math.round(stock * 1000),
-    stockMinimoMilesimas: minimo === null ? null : Math.round(minimo * 1000),
-    activo: true,
-    eliminado: false,
-  }),
-);
+/**
+ * Carga los productos de demostración en la base, a través de los mismos servicios que usa
+ * la pantalla de Stock (categorías, alta con stock inicial). Solo el propietario puede
+ * hacerlo: si la sesión es de empleado, no carga nada.
+ */
+export async function sembrarProductosDemo(): Promise<boolean> {
+  const categorias = new Map<string, number>();
+  for (const nombre of new Set(FILAS.map((fila) => fila[2]))) {
+    const resultado = await window.kiosquito.categorias.crear({ nombre });
+    if (!resultado.ok) return false;
+    categorias.set(nombre, resultado.datos.id);
+  }
+  for (const [codigo, nombre, categoria, precio, stock, minimo, kg] of FILAS) {
+    if (precio <= 0) continue;
+    await window.kiosquito.productos.crear({
+      codigo,
+      nombre,
+      descripcion: null,
+      categoriaId: categorias.get(categoria) ?? null,
+      unidadVenta: kg ? 'KG' : 'UNIDAD',
+      precioCentavos: precio * 100,
+      stockInicialMilesimas: Math.round(stock * 1000),
+      stockMinimoMilesimas: minimo === null ? null : Math.round(minimo * 1000),
+    });
+  }
+  return true;
+}
 
 function haceMinutos(minutos: number): string {
   return new Date(Date.now() - minutos * 60_000).toISOString();

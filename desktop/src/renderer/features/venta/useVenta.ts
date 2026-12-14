@@ -16,7 +16,7 @@ export function useVenta() {
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('EFECTIVO');
   const [finalizando, setFinalizando] = useState(false);
 
-  const disponibles = useMemo(() => productos.filter((producto) => producto.activo), [productos]);
+  const disponibles = useMemo(() => productos.filter((producto) => producto.activo && !producto.eliminado), [productos]);
 
   const categorias = useMemo(() => {
     const nombres = new Set<string>();

@@ -229,3 +229,89 @@
     font-size: 21px;
   }
 }
+/* ---------- Etapa 3: categorías ---------- */
+
+.categorias__nueva {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.categorias__nueva .campo {
+  flex: 1;
+}
+
+.categorias__nueva .boton {
+  margin-top: 27px;
+}
+
+.categorias__vacio {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.categorias__lista {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.categorias__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 16px;
+}
+
+.categorias__item + .categorias__item {
+  border-top: 1px solid var(--border-color);
+}
+
+.categorias__datos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.categorias__datos strong {
+  font-size: 15px;
+  color: var(--text-primary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.categorias__datos span {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.categorias__eliminar {
+  color: var(--danger);
+}
+
+.categorias__edicion {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.categorias__edicion .campo__entrada {
+  height: 38px;
+}
+
+/* ---------- Etapa 3: encabezado con acciones ---------- */
+
+.stock-header-acciones {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+}

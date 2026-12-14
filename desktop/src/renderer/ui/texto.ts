@@ -15,3 +15,17 @@ const FORMATO_HORA = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute:
 export function horaCorta(fechaIso: string): string {
   return FORMATO_HORA.format(new Date(fechaIso));
 }
+
+const FORMATO_FECHA_HORA = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** "14/12/26 15:30" (24 horas, hora local). */
+export function fechaHoraCorta(fechaIso: string): string {
+  return FORMATO_FECHA_HORA.format(new Date(fechaIso)).replace(',', '');
+}

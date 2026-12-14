@@ -391,3 +391,187 @@
   line-height: 1.4;
 }
 
+
+/* ---------- Etapa 3: acciones, formularios de stock e historial ---------- */
+
+.detalle-dato--destacado {
+  border-color: var(--color-primary-smooth);
+  background: var(--color-primary-bg);
+}
+
+.detalle-stock {
+  font-size: 18px !important;
+}
+
+.detalle-stock--sin-stock {
+  color: var(--danger) !important;
+}
+
+.detalle-stock--stock-bajo {
+  color: #b45309 !important;
+}
+
+.detalle-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.detalle-acciones__baja {
+  margin-left: auto;
+  color: var(--danger);
+}
+
+.stock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1.5px solid var(--color-primary-smooth);
+  border-radius: 12px;
+  background: var(--background-main);
+}
+
+.stock-form h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.stock-form__detalle {
+  margin-top: -6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.stock-form__botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.stock-form__modos {
+  display: flex;
+  gap: 8px;
+}
+
+.stock-form__modo {
+  flex: 1;
+  height: 40px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--background-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stock-form__modo--activo {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-hover);
+}
+
+.historial__vacio {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.historial__lista {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.historial__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--background-secondary);
+}
+
+.historial__item + .historial__item {
+  border-top: 1px solid var(--border-color);
+}
+
+.historial__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.historial__principal strong {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.historial__meta,
+.historial__motivo {
+  font-size: 13px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.historial__corregido {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fff4e5;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.historial__numeros {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+
+.historial__cantidad {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.historial__cantidad--entra {
+  color: #15803d;
+}
+
+.historial__cantidad--sale {
+  color: var(--danger);
+}
+
+.historial__saldo {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.historial__corregir {
+  font-size: 13px;
+}
+
+.historial__mas {
+  align-self: center;
+  margin-top: 12px;
+}
+
+/* Dentro del modal común, la separación la da el cuerpo del modal. */
+.modal__cuerpo .detalle-seccion {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}

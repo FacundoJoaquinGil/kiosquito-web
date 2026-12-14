@@ -2,7 +2,7 @@
  * Piezas de formulario comunes (asistente, ingreso, configuración).
  * Etiquetas siempre visibles, error debajo del campo y anunciado a lectores de pantalla.
  */
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 
 import ocultar from '../assets/iconos/hide.svg';
 import candado from '../assets/iconos/password.svg';
@@ -34,7 +34,11 @@ export function Campo({
     <div className="campo">
       <label htmlFor={id} className="campo__etiqueta">
         {etiqueta}
-        {obligatorio ? <span className="campo__obligatorio"> *</span> : <span className="campo__opcional"> (opcional)</span>}
+        {resto.disabled ? null : obligatorio ? (
+          <span className="campo__obligatorio"> *</span>
+        ) : (
+          <span className="campo__opcional"> (opcional)</span>
+        )}
       </label>
       <input
         {...resto}
@@ -134,5 +138,73 @@ export function Aviso({ tipo, children }: { tipo: 'error' | 'exito' | 'info'; ch
     <div className={`aviso aviso--${tipo}`} role={tipo === 'error' ? 'alert' : 'status'}>
       {children}
     </div>
+  );
+}
+
+interface PropsSeleccion extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id' | 'onChange' | 'value'> {
+  etiqueta: string;
+  valor: string;
+  alCambiar: (valor: string) => void;
+  error?: string | undefined;
+  ayuda?: string | undefined;
+  obligatorio?: boolean;
+  children: ReactNode;
+}
+
+export function CampoSeleccion({ etiqueta, valor, alCambiar, error, ayuda, obligatorio = false, children, ...resto }: PropsSeleccion) {
+  const id = useId();
+  const idDetalle = `${id}-detalle`;
+  return (
+    <div className="campo">
+      <label htmlFor={id} className="campo__etiqueta">
+        {etiqueta}
+        {obligatorio && <span className="campo__obligatorio"> *</span>}
+      </label>
+      <select
+        {...resto}
+        id={id}
+        className={`campo__entrada campo__seleccion${error ? ' campo__entrada--error' : ''}`}
+        value={valor}
+        onChange={(evento) => alCambiar(evento.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || ayuda ? idDetalle : undefined}
+      >
+        {children}
+      </select>
+      {error ? (
+        <p id={idDetalle} className="campo__error" role="alert">
+          {error}
+        </p>
+      ) : (
+        ayuda && (
+          <p id={idDetalle} className="campo__ayuda">
+            {ayuda}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
+export function CasillaVerificacion({
+  etiqueta,
+  detalle,
+  marcada,
+  alCambiar,
+}: {
+  etiqueta: string;
+  detalle?: string;
+  marcada: boolean;
+  alCambiar: (marcada: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <label className="casilla" htmlFor={id}>
+      <input id={id} type="checkbox" checked={marcada} onChange={(evento) => alCambiar(evento.target.checked)} />
+      <span>
+        <strong>{etiqueta}</strong>
+        {detalle && <small>{detalle}</small>}
+      </span>
+    </label>
   );
 }

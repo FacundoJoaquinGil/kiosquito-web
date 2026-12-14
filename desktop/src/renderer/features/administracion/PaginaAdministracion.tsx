@@ -1,7 +1,6 @@
 /**
- * Administración (solo OWNER, la guardia llega en la etapa 2): estadísticas básicas del MVP.
- * Gráficos y comparaciones entre períodos son de Premium. La gestión de usuarios del MVP
- * (contraseñas del propietario y del empleado) se agrega con el módulo de acceso.
+ * Administración (solo OWNER): estadísticas básicas del MVP. Gráficos y comparaciones
+ * entre períodos son de Premium. Las contraseñas se gestionan en Ajustes.
  */
 import { formatearDinero } from '../../../shared/dinero';
 import type { Producto } from '../../../shared/modelos';

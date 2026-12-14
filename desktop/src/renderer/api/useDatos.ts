@@ -1,23 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 /**
- * Carga datos asincrónicos una vez al montar el componente.
- * Ignora la respuesta si el componente ya se desmontó.
+ * Carga datos asincrónicos al montar el componente y cada vez que se pide `recargar`.
+ * Ignora respuestas que llegan tarde (componente desmontado o recarga más nueva).
+ * Si la carga falla, conserva los datos anteriores y expone el error.
  */
-export function useDatos<T>(cargar: () => Promise<T>, inicial: T): { datos: T; cargando: boolean } {
-  const [estado, setEstado] = useState({ datos: inicial, cargando: true });
+export function useDatos<T>(
+  cargar: () => Promise<T>,
+  inicial: T,
+): { datos: T; cargando: boolean; error: unknown; recargar: () => void } {
+  const [estado, setEstado] = useState<{ datos: T; cargando: boolean; error: unknown }>({
+    datos: inicial,
+    cargando: true,
+    error: null,
+  });
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let vigente = true;
-    void cargar().then((datos) => {
-      if (vigente) setEstado({ datos, cargando: false });
-    });
+    cargar().then(
+      (datos) => {
+        if (vigente) setEstado({ datos, cargando: false, error: null });
+      },
+      (error: unknown) => {
+        if (vigente) setEstado((anterior) => ({ ...anterior, cargando: false, error }));
+      },
+    );
     return () => {
       vigente = false;
     };
-    // La función de carga se toma solo al montar.
+    // La función de carga se toma al montar; `version` dispara las recargas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [version]);
 
-  return estado;
+  const recargar = useCallback(() => setVersion((v) => v + 1), []);
+  return { ...estado, recargar };
 }

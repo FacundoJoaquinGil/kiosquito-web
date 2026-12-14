@@ -72,6 +72,24 @@ async function principal(): Promise<void> {
       contrasenaEmpleado: '4321',
     });
     assert.ok(configuracion.ok, 'la configuración inicial debería funcionar');
+
+    // 6. Stock (etapa 3): triggers de la migración 0003 en SQLite 3.45.
+    const alta = await procesar('productos:crear', origen, {
+      nombre: 'Queso cremoso',
+      codigo: '',
+      descripcion: '',
+      categoriaId: null,
+      unidadVenta: 'KG',
+      precioCentavos: 1250000,
+      stockMinimoMilesimas: null,
+      stockInicialMilesimas: 2500,
+    });
+    assert.ok(alta.ok, 'el alta de producto debería funcionar');
+    const productoId = (alta.datos as { id: number }).id;
+    const ajuste = await procesar('stock:ajustar', origen, { modo: 'CONTEO', productoId, stockRealMilesimas: 1750, nota: '' });
+    assert.ok(ajuste.ok && (ajuste.datos as { stockMilesimas: number }).stockMilesimas === 1750);
+    assert.throws(() => db.prepare('UPDATE productos SET stock = 1 WHERE id = ?').run(productoId), /STOCK_SOLO_POR_MOVIMIENTOS/);
+    assert.throws(() => db.prepare('DELETE FROM movimientos_stock').run(), /MOVIMIENTOS_INMUTABLES/);
     await procesar('acceso:cerrarSesion', origen, undefined);
     const ingreso = await procesar('acceso:iniciarSesion', origen, { rol: 'EMPLOYEE', contrasena: '4321' });
     assert.ok(ingreso.ok && sesion.rol() === 'EMPLOYEE');

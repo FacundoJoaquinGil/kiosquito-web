@@ -379,11 +379,11 @@
   }
 }
 /* Escritorio: anchos para las 6 columnas del MVP (la web tenía 8). */
-.tabla-productos th:nth-child(1) { width: 16%; }
-.tabla-productos th:nth-child(2) { width: 30%; }
-.tabla-productos th:nth-child(3) { width: 15%; }
+.tabla-productos th:nth-child(1) { width: 15%; }
+.tabla-productos th:nth-child(2) { width: 28%; }
+.tabla-productos th:nth-child(3) { width: 14%; }
 .tabla-productos th:nth-child(4) { width: 10%; }
-.tabla-productos th:nth-child(5) { width: 12%; }
+.tabla-productos th:nth-child(5) { width: 16%; }
 .tabla-productos th:nth-child(6) { width: 17%; }
 
 .tabla-productos td {

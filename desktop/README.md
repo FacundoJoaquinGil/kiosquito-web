@@ -100,6 +100,18 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - Pruebas: `tests/acceso.test.ts` recorre cada canal exclusivo del propietario como EMPLOYEE (NO_AUTORIZADO, sin
   cambios en los datos); la prueba de punta a punta lo repite desde la ventana.
 
+## Productos y stock (etapa 3)
+
+- Alta (solo propietario) con código de barras o interno automático (`P-0001`), categoría, unidad o kilo, precio,
+  stock inicial y mínimo. El stock inicial queda como primer ingreso.
+- El stock solo cambia con movimientos: ingreso de mercadería (también el empleado), ajuste por conteo o por
+  diferencia con motivo, y corrección de un ingreso o ajuste (se agrega la diferencia; el original no se toca).
+- La base lo garantiza por sí misma (migración 0003): cada movimiento debe partir del stock actual, el stock no
+  queda negativo, no se puede escribir el stock directamente y los movimientos no se modifican ni se borran.
+- Baja controlada: sin movimientos se borra; con historial se da de baja (oculto, restaurable, código reservado).
+- `tests/stock.test.ts` comprueba saldo = suma de movimientos después de cada una de 400 operaciones al azar,
+  válidas e inválidas, con tres semillas distintas.
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

@@ -12,7 +12,7 @@ export default function Layout() {
       <main className="content">
         {DATOS_DEMO && (
           <div className="aviso-demo" role="status">
-            Datos de demostración: nada de lo que ves está guardado.
+            Compilación de demostración: productos de ejemplo cargados en esta base; ventas y caja son simuladas.
           </div>
         )}
         <Suspense fallback={null}>

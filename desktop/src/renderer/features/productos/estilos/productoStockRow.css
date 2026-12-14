@@ -39,3 +39,9 @@
 .producto-stock-row:hover {
   background: var(--background-hover);
 }
+.producto-precio-kg {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}

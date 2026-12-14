@@ -39,7 +39,7 @@ export default function ProductoStockRow({ producto, onClick }: ProductoStockRow
       <td>
         <strong className="producto-precio-venta">
           {formatearDinero(producto.precioCentavos)}
-          {producto.unidadVenta === 'KG' ? ' / kg' : ''}
+          {producto.unidadVenta === 'KG' && <small className="producto-precio-kg">/kg</small>}
         </strong>
       </td>
       <td>

@@ -8,6 +8,8 @@ interface TablaProductosProps {
   productos: Producto[];
   cargando: boolean;
   catalogoVacio: boolean;
+  puedeCrear: boolean;
+  onCrear: () => void;
   busqueda: string;
   onLimpiarBusqueda: () => void;
   onProductoClick: (producto: Producto) => void;
@@ -20,6 +22,8 @@ export default function TablaProductos({
   productos,
   cargando,
   catalogoVacio,
+  puedeCrear,
+  onCrear,
   busqueda,
   onLimpiarBusqueda,
   onProductoClick,
@@ -67,7 +71,16 @@ export default function TablaProductos({
                   {catalogoVacio ? (
                     <>
                       <strong>Todavía no hay productos cargados</strong>
-                      <p>Usá “Nuevo producto” para cargar el primero.</p>
+                      {puedeCrear ? (
+                        <>
+                          <p>Cargá el primero: nombre, precio y stock inicial.</p>
+                          <button type="button" className="btn-limpiar-busqueda" onClick={onCrear}>
+                            + Nuevo producto
+                          </button>
+                        </>
+                      ) : (
+                        <p>El propietario carga los productos desde esta pantalla.</p>
+                      )}
                     </>
                   ) : (
                     <>
