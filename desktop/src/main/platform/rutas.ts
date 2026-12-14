@@ -1,0 +1,48 @@
+/**
+ * Ubicaciones en disco. Los datos del comercio viven siempre fuera de la carpeta
+ * de instalación, para que reinstalar o desinstalar no los toque.
+ */
+import fs from 'fs';
+import path from 'path';
+
+export interface Rutas {
+  /** Carpeta de datos del comercio: %APPDATA%\Kiosquito\data */
+  datos: string;
+  /** Archivo de la base SQLite. */
+  base: string;
+  /** Copias automáticas previas a una migración de esquema. */
+  respaldosInternos: string;
+  /** Archivos de registro de eventos. */
+  registros: string;
+  /** Interfaz compilada (servida por el protocolo app://). */
+  renderer: string;
+  /** Script de preload compilado. */
+  preload: string;
+}
+
+/**
+ * @param carpetaUsuario `app.getPath('userData')`
+ * @param carpetaCompilada carpeta `dist/main` donde corre el proceso principal
+ * @param datosForzados carpeta de datos alternativa (solo desarrollo y pruebas)
+ */
+export function resolverRutas(
+  carpetaUsuario: string,
+  carpetaCompilada: string,
+  datosForzados?: string,
+): Rutas {
+  const datos = datosForzados ?? path.join(carpetaUsuario, 'data');
+  return {
+    datos,
+    base: path.join(datos, 'kiosquito.db'),
+    respaldosInternos: path.join(datos, 'respaldos-internos'),
+    registros: path.join(carpetaUsuario, 'registros'),
+    renderer: path.join(carpetaCompilada, '..', 'renderer'),
+    preload: path.join(carpetaCompilada, '..', 'preload', 'index.cjs'),
+  };
+}
+
+export function crearCarpetas(rutas: Rutas): void {
+  for (const carpeta of [rutas.datos, rutas.respaldosInternos, rutas.registros]) {
+    fs.mkdirSync(carpeta, { recursive: true });
+  }
+}
