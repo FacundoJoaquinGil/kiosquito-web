@@ -25,6 +25,7 @@ Todo el código se escribe para el entorno más viejo (Node 16.17, Chromium 108,
 | `npm run dev` | Interfaz con recarga en caliente + Electron. Los datos de desarrollo van a `%APPDATA%\Kiosquito-dev` |
 | `npm run verificar` | Tipos, lint, pruebas y compilación |
 | `npm test` | Pruebas (Vitest corriendo con el Node de Electron) |
+| `npm run build:demo` y `node scripts/e2e-humo.mjs --demo` | Compila con datos de demostración (con cartel visible) y recorre cada pantalla con datos, guardando capturas en `.tmp/pantallas-demo`. Nunca se usa para instaladores |
 | `npm run test:clasico` | Prueba de humo con Electron 22 + better-sqlite3 9.6 |
 | `node scripts/e2e-humo.mjs [--clasico]` | Abre la app real dos veces y verifica interfaz, IPC, base y cierre limpio (requiere `npm run build`) |
 | `npm run empaquetar -- moderno` | Instalador para Windows 10/11 x64 |

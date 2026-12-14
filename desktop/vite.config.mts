@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -19,6 +21,8 @@ function politicaDeContenido(): Plugin {
 
 export default defineConfig({
   root: 'src/renderer',
+  // Los archivos .env (solo .env.demo) están en la carpeta del proyecto, no en src/renderer.
+  envDir: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
   plugins: [react(), politicaDeContenido()],
   server: { port: 5173, strictPort: true },

@@ -13,3 +13,16 @@
   min-width: 0;
   overflow-y: auto;
 }
+
+/* Solo en la compilación de demostración (npm run build:demo). */
+.aviso-demo {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 6px 16px;
+  background: var(--warning);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}

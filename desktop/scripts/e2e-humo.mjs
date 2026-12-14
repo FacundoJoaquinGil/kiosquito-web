@@ -20,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const clasico = process.argv.includes('--clasico');
+/** Con --demo (después de `npm run build:demo`) también recorre interacciones con datos. */
+const demo = process.argv.includes('--demo');
+const carpetaCapturas = join(raiz, '.tmp', demo ? 'pantallas-demo' : 'pantallas');
 
 /**
  * Con --clasico se usa Electron 22 y una copia de dist/ dentro de runtimes/clasico,
@@ -111,13 +114,25 @@ async function abrirYLeer(capturar) {
     const texto = await esperarTexto('Nueva venta');
     const pantallas = {};
     if (capturar) {
-      mkdirSync(join(raiz, '.tmp', 'pantallas'), { recursive: true });
+      mkdirSync(carpetaCapturas, { recursive: true });
+      const capturar = async (nombre) => {
+        await esperar(300);
+        const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(carpetaCapturas, `${nombre}.png`), Buffer.from(captura.result.data, 'base64'));
+      };
       for (const [ruta, buscado] of PANTALLAS) {
         await cdp.evaluar(`location.hash = '#/${ruta}'`);
         const contenido = await esperarTexto(buscado);
         pantallas[ruta] = contenido.includes(buscado);
-        const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
-        writeFileSync(join(raiz, '.tmp', 'pantallas', `${ruta}.png`), Buffer.from(captura.result.data, 'base64'));
+        await capturar(ruta);
+      }
+      if (demo) {
+        for (const [nombre, accion, buscado] of PASOS_DEMO) {
+          await cdp.evaluar(`(async () => { ${AYUDAS_DOM} ${accion} })()`);
+          const contenido = await esperarTexto(buscado);
+          pantallas[nombre] = contenido.includes(buscado);
+          await capturar(nombre);
+        }
       }
     }
     const info = await cdp.evaluar('window.kiosquito.sistema.info()');
@@ -143,6 +158,34 @@ const PANTALLAS = [
   ['diagnostico', 'Versión del esquema'],
 ];
 
+/** Ayudas que se inyectan en la página para simular al usuario. */
+const AYUDAS_DOM = `
+  const esperarMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  const clic = async (selector, indice = 0) => { document.querySelectorAll(selector)[indice]?.click(); await esperarMs(150); };
+  const clicTexto = async (selector, texto) => { [...document.querySelectorAll(selector)].find((e) => e.textContent.trim() === texto)?.click(); await esperarMs(150); };
+  const escribir = async (selector, valor) => {
+    const campo = document.querySelector(selector);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, valor);
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    await esperarMs(150);
+  };
+  const escape = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await esperarMs(150); };
+`;
+
+/** Interacciones con datos de demostración: [captura, acción, texto que debe aparecer]. */
+const PASOS_DEMO = [
+  ['venta-carrito', "location.hash = '#/ventas'; await esperarMs(400); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 0); await clic('.producto-card:not(:disabled)', 8); await clic('.producto-card:not(:disabled)', 14);", 'Finalizar venta'],
+  ['venta-busqueda', "await escribir('.ventas-buscador input', 'queso');", 'Queso cremoso'],
+  ['venta-categoria', "await escribir('.ventas-buscador input', ''); await clicTexto('.categoria-btn', 'Golosinas');", 'Alfajor'],
+  ['venta-finalizar', "await clic('.btn-cobrar'); await clicTexto('.finalizar-metodo', 'Transferencia');", 'Método de pago'],
+  ['stock-filtro-bajo', "location.hash = '#/stock'; await esperarMs(400); await clicTexto('.stock-filtro', 'Stock bajo');", 'Productos registrados'],
+  ['stock-pagina-2', "await clicTexto('.stock-filtro', 'Todos'); await clicTexto('.paginacion button', '2');", 'Mostrando 11'],
+  ['stock-detalle', "await clic('.producto-stock-row:not(.producto-stock-row--vacia)', 0);", 'Detalle del producto'],
+  ['stock-reposicion', "await escape(); await clic('.reposicion-producto', 0);", 'Producto sin stock'],
+  ['stock-nuevo', "await escape(); await clic('.stock-new-button');", 'Nuevo producto'],
+  ['registro-egresos', "await escape(); location.hash = '#/registro'; await esperarMs(400); await clicTexto('.filtro-btn', 'Egresos');", 'Egreso manual'],
+];
+
 function verificar(condicion, mensaje) {
   if (!condicion) throw new Error(`FALLÓ: ${mensaje}`);
   console.log(`  ✓ ${mensaje}`);
@@ -154,6 +197,7 @@ try {
   verificar(primera.url.startsWith('app://kiosquito/'), `la interfaz se sirve por app:// (${primera.url})`);
   verificar(primera.texto.includes('Nueva venta'), 'la app abre en la pantalla de venta');
   for (const [ruta] of PANTALLAS) verificar(primera.pantallas[ruta] === true, `la pantalla ${ruta} se dibuja`);
+  if (demo) for (const [nombre] of PASOS_DEMO) verificar(primera.pantallas[nombre] === true, `con datos: ${nombre}`);
   verificar(primera.info?.ok === true, 'window.kiosquito.sistema.info() responde por IPC');
   verificar(primera.info?.datos.base.versionEsquema >= 1, `la base quedó migrada (esquema ${primera.info?.datos.base.versionEsquema})`);
   verificar(primera.nodeExpuesto === false, 'la interfaz no tiene acceso a require ni a process');
