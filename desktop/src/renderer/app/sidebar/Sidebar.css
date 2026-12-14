@@ -74,3 +74,64 @@
 .sidebar li a.active img {
   filter: brightness(0) invert(1);
 }
+
+/* ======================================================
+   ESCRITORIO: opciones del menú alineadas de forma idéntica.
+   Misma altura, ícono y texto centrados verticalmente, sin
+   desplazamientos al pasar el mouse.
+====================================================== */
+
+.sidebar ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.sidebar li {
+  margin: 0;
+}
+
+.sidebar li a.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding: 0 14px;
+}
+
+.sidebar li a.sidebar-link:hover {
+  transform: none;
+}
+
+.sidebar-link img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.sidebar .link-cont {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sidebar .link-cont span {
+  line-height: 20px;
+}
+
+.sidebar .link-cont .li-p {
+  margin: 0;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar .menu-sidebar {
+  margin: 24px 16px 0 30px;
+  line-height: 20px;
+}

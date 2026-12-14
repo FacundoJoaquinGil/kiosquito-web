@@ -1,0 +1,94 @@
+/*
+ * Espaciado común de todas las pantallas.
+ *
+ * Cada pantalla de la web traía márgenes propios (20, 24, 28, 32 y 40 px). Acá se unifican:
+ * el título de cada pantalla empieza a la misma distancia del borde y los bloques
+ * guardan la misma separación entre sí. El prefijo .content da prioridad a estas reglas
+ * sobre las de cada pantalla, que se cargan después.
+ */
+:root {
+  --pagina-margen: 32px;
+  --pagina-separacion: 24px;
+  --pagina-separacion-chica: 12px;
+}
+
+/* ---------- Margen exterior idéntico en todas las pantallas ---------- */
+
+.content .panel-control,
+.content .registro-container,
+.content .stock-page,
+.content .panel-administracion__container {
+  padding: var(--pagina-margen);
+}
+
+.content .panel-administracion__container {
+  max-width: none;
+  margin: 0;
+}
+
+.content .ventas {
+  gap: var(--pagina-separacion);
+}
+
+.content .ventas-header {
+  padding: var(--pagina-margen) var(--pagina-margen) var(--pagina-separacion-chica);
+}
+
+.content .ventas-buscador {
+  margin: 0 var(--pagina-margen);
+}
+
+.content .diagnostico {
+  margin: var(--pagina-margen);
+}
+
+/* ---------- Stock: separación entre bloques ---------- */
+
+.content .stock-header {
+  margin-bottom: var(--pagina-separacion);
+}
+
+.content .stock-content {
+  gap: var(--pagina-separacion);
+}
+
+.content .stock-toolbar {
+  gap: var(--pagina-separacion-chica);
+}
+
+.content .stock-section-heading {
+  margin-bottom: var(--pagina-separacion-chica);
+}
+
+.content .stock-section-heading span {
+  display: block;
+  margin-top: 4px;
+}
+
+/* ---------- Administración: separación entre bloques ---------- */
+
+.content .panel-administracion__header {
+  margin-bottom: var(--pagina-separacion);
+}
+
+.content .admin-summary {
+  margin-bottom: calc(var(--pagina-separacion) + 8px);
+}
+
+.content .admin-summary__metrics {
+  gap: 20px;
+}
+
+.content .admin-section-heading {
+  margin-bottom: 16px;
+}
+
+.content .admin-section-heading p {
+  margin-top: 4px;
+}
+
+/* ---------- Registro y panel ---------- */
+
+.content .registro-header {
+  margin-bottom: var(--pagina-separacion);
+}
