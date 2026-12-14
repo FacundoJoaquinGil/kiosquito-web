@@ -47,6 +47,11 @@ src/
     platform/  rutas, registro, protocolo app://, diferencias Electron 22 / actual
     modules/   un módulo por funcionalidad (dominio, repositorio, servicio, canales)
   renderer/    interfaz React
+    app/         rutas (HashRouter), layout y barra lateral
+    features/    una carpeta por pantalla: venta, productos (stock), historial (registro), panel, administracion, diagnostico
+    ui/          componentes y utilidades compartidas (paginación, búsqueda sin acentos, confirmaciones)
+    api/         fuentes de datos de la interfaz (cada etapa conecta la suya con su servicio)
+    styles/      tokens de diseño de Kiosquito Web, estilos globales y tipografía Inter local
 tests/         pruebas Vitest y prueba de humo del runtime clásico
 runtimes/      versiones fijadas del instalador clásico
 scripts/       compilación, pruebas, empaquetado y fusibles de Electron
@@ -68,6 +73,14 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - Antes de migrar el esquema de una base con datos se guarda una copia en `data\respaldos-internos` (se conservan las 3 últimas).
 - Si la sesión anterior no cerró bien (corte de luz), al iniciar se verifica la integridad. Si la base está dañada, la app avisa y no modifica nada.
 - Registro de eventos: `%APPDATA%\Kiosquito\registros\kiosquito.log` (escritura en lote, rota al llegar a 1 MB).
+
+## Interfaz (etapa 1)
+
+- Identidad visual de Kiosquito Web: colores, componentes, íconos e Inter empaquetada (sin Internet).
+- Pantallas: venta (la primera al abrir), stock, registro del día, panel de inicio, administración y diagnóstico (Ajustes).
+- La pantalla de venta se carga con la app; las demás se cargan al abrirlas (menos lectura de disco al iniciar).
+- Importes en centavos y cantidades en milésimas (`src/shared/dinero.ts`), iguales en la interfaz y en los servicios.
+- Sin datos simulados: hasta que cada etapa conecte su servicio, las pantallas muestran su estado vacío.
 
 ## Pendiente de la etapa 0
 

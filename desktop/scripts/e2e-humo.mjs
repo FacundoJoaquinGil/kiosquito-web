@@ -7,7 +7,8 @@
  *   1. Primera apertura: la interfaz carga por app://, el preload expone window.kiosquito,
  *      el IPC responde y la base queda en la versión de esquema esperada.
  *   2. Se cierra la ventana normalmente; la segunda apertura debe informar cierre normal.
- * Guarda una captura de la pantalla en .tmp/diagnostico.png.
+ * En la primera apertura recorre todas las pantallas, verifica que cada una se dibuje
+ * y guarda una captura de cada una en .tmp/pantallas/.
  */
 import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -97,29 +98,50 @@ async function abrirYLeer(capturar) {
     const pagina = await conectar();
     const cdp = clienteCdp(pagina.webSocketDebuggerUrl);
 
-    let texto = '';
-    for (let intento = 0; intento < 40 && !texto.includes('Versión del esquema'); intento++) {
-      await esperar(250);
-      texto = (await cdp.evaluar('document.body.innerText')) ?? '';
+    const esperarTexto = async (buscado) => {
+      let texto = '';
+      for (let intento = 0; intento < 40 && !texto.includes(buscado); intento++) {
+        await esperar(250);
+        texto = (await cdp.evaluar('document.body.innerText')) ?? '';
+      }
+      return texto;
+    };
+
+    // La primera pantalla debe ser la de venta.
+    const texto = await esperarTexto('Nueva venta');
+    const pantallas = {};
+    if (capturar) {
+      mkdirSync(join(raiz, '.tmp', 'pantallas'), { recursive: true });
+      for (const [ruta, buscado] of PANTALLAS) {
+        await cdp.evaluar(`location.hash = '#/${ruta}'`);
+        const contenido = await esperarTexto(buscado);
+        pantallas[ruta] = contenido.includes(buscado);
+        const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(raiz, '.tmp', 'pantallas', `${ruta}.png`), Buffer.from(captura.result.data, 'base64'));
+      }
     }
     const info = await cdp.evaluar('window.kiosquito.sistema.info()');
     const nodeExpuesto = await cdp.evaluar("typeof require !== 'undefined' || typeof process !== 'undefined'");
     const ipcExpuesto = await cdp.evaluar("typeof window.kiosquito.ipcRenderer !== 'undefined'");
 
-    if (capturar) {
-      const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
-      mkdirSync(join(raiz, '.tmp'), { recursive: true });
-      writeFileSync(join(raiz, '.tmp', 'diagnostico.png'), Buffer.from(captura.result.data, 'base64'));
-    }
-
     await cdp.evaluar('window.close()');
     cdp.cerrar();
     await Promise.race([termino, esperar(10000)]);
-    return { url: pagina.url, texto, info, nodeExpuesto, ipcExpuesto };
+    return { url: pagina.url, texto, pantallas, info, nodeExpuesto, ipcExpuesto };
   } finally {
     if (app.exitCode === null) app.kill();
   }
 }
+
+/** Ruta y un texto que solo aparece en esa pantalla. */
+const PANTALLAS = [
+  ['ventas', 'Nueva venta'],
+  ['panel-control', 'Acciones rápidas'],
+  ['stock', 'Productos registrados'],
+  ['registro', 'Registro del día'],
+  ['admin', 'Ingresos del día'],
+  ['diagnostico', 'Versión del esquema'],
+];
 
 function verificar(condicion, mensaje) {
   if (!condicion) throw new Error(`FALLÓ: ${mensaje}`);
@@ -130,7 +152,8 @@ try {
   console.log('Primera apertura');
   const primera = await abrirYLeer(true);
   verificar(primera.url.startsWith('app://kiosquito/'), `la interfaz se sirve por app:// (${primera.url})`);
-  verificar(primera.texto.includes('Kiosquito'), 'la pantalla de diagnóstico se muestra');
+  verificar(primera.texto.includes('Nueva venta'), 'la app abre en la pantalla de venta');
+  for (const [ruta] of PANTALLAS) verificar(primera.pantallas[ruta] === true, `la pantalla ${ruta} se dibuja`);
   verificar(primera.info?.ok === true, 'window.kiosquito.sistema.info() responde por IPC');
   verificar(primera.info?.datos.base.versionEsquema >= 1, `la base quedó migrada (esquema ${primera.info?.datos.base.versionEsquema})`);
   verificar(primera.nodeExpuesto === false, 'la interfaz no tiene acceso a require ni a process');
