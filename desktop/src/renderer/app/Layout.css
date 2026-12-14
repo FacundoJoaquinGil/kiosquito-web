@@ -1,0 +1,15 @@
+/*
+ * Barra lateral fija a la izquierda y contenido a la derecha.
+ * Solo el contenido se desplaza: el menú queda siempre visible mientras se atiende.
+ */
+.flex {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}

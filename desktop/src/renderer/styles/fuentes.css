@@ -1,0 +1,11 @@
+/*
+ * Inter (variable, subconjunto latino: cubre á é í ó ú ñ ü ¿ ¡), empaquetada con la app
+ * para que la tipografía sea la misma sin Internet. Licencia: assets/fuentes/LICENSE-Inter.txt
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('../assets/fuentes/inter-latin-wght-normal.woff2') format('woff2');
+}

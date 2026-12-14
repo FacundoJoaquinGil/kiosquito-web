@@ -1,9 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import App from './App';
+import App from './app/App';
+import './styles/fuentes.css';
 import './styles/variables.css';
-import './styles/app.css';
+import './styles/globals.css';
 
 const raiz = document.getElementById('raiz');
 if (!raiz) throw new Error('No se encontró el elemento raíz');
