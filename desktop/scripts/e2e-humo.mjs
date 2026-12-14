@@ -4,11 +4,11 @@
  *   npm run build && node scripts/e2e-humo.mjs [ruta-del-ejecutable-electron]
  *
  * Abre la aplicación compilada dos veces con una carpeta de datos temporal:
- *   1. Primera apertura: la interfaz carga por app://, el preload expone window.kiosquito,
- *      el IPC responde y la base queda en la versión de esquema esperada.
- *   2. Se cierra la ventana normalmente; la segunda apertura debe informar cierre normal.
- * En la primera apertura recorre todas las pantallas, verifica que cada una se dibuje
- * y guarda una captura de cada una en .tmp/pantallas/.
+ *   1. Primera apertura: completa el asistente inicial, recorre todas las pantallas,
+ *      cierra sesión, ingresa como empleado (comprueba menú, rutas e IPC directo rechazados)
+ *      y recupera el acceso del propietario con el código. Guarda capturas en .tmp/pantallas/.
+ *   2. Se cierra la ventana normalmente; la segunda apertura debe pedir ingresar e
+ *      informar cierre normal.
  */
 import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -91,7 +91,7 @@ function clienteCdp(url) {
   return { enviar, evaluar, cerrar: () => ws.close() };
 }
 
-async function abrirYLeer(capturar) {
+async function abrirYLeer(capturar, textoInicial) {
   const app = spawn(ejecutable, [carpetaApp, `--remote-debugging-port=${PUERTO}`, '--no-sandbox'], {
     env: { ...process.env, KIOSQUITO_DATOS: datos, KIOSQUITO_URL_DEV: undefined },
     stdio: 'inherit',
@@ -110,9 +110,9 @@ async function abrirYLeer(capturar) {
       return texto;
     };
 
-    // La primera pantalla debe ser la de venta.
-    const texto = await esperarTexto('Nueva venta');
+    const texto = await esperarTexto(textoInicial);
     const pantallas = {};
+    const ipcEmpleado = {};
     if (capturar) {
       mkdirSync(carpetaCapturas, { recursive: true });
       const capturar = async (nombre) => {
@@ -120,20 +120,38 @@ async function abrirYLeer(capturar) {
         const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
         writeFileSync(join(carpetaCapturas, `${nombre}.png`), Buffer.from(captura.result.data, 'base64'));
       };
+      const pasos = async (lista) => {
+        for (const [nombre, accion, buscado] of lista) {
+          await cdp.evaluar(`(async () => { ${AYUDAS_DOM} ${accion} })()`);
+          const contenido = await esperarTexto(buscado);
+          pantallas[nombre] = contenido.includes(buscado);
+          await capturar(nombre);
+        }
+      };
+      await capturar('asistente-inicio');
+      await pasos(PASOS_ASISTENTE);
       for (const [ruta, buscado] of PANTALLAS) {
         await cdp.evaluar(`location.hash = '#/${ruta}'`);
         const contenido = await esperarTexto(buscado);
         pantallas[ruta] = contenido.includes(buscado);
         await capturar(ruta);
       }
-      if (demo) {
-        for (const [nombre, accion, buscado] of PASOS_DEMO) {
-          await cdp.evaluar(`(async () => { ${AYUDAS_DOM} ${accion} })()`);
-          const contenido = await esperarTexto(buscado);
-          pantallas[nombre] = contenido.includes(buscado);
-          await capturar(nombre);
-        }
-      }
+      if (demo) await pasos(PASOS_DEMO);
+      await pasos(PASOS_EMPLEADO);
+      // Como empleado: el menú no ofrece pantallas del propietario y la ruta directa vuelve a Ventas.
+      pantallas.menuEmpleado = await cdp.evaluar(
+        "!document.querySelector('.sidebar').innerText.includes('Administración') && !document.querySelector('.settings-button')",
+      );
+      await cdp.evaluar("location.hash = '#/admin'");
+      await esperar(600);
+      pantallas.rutaAdminBloqueada = await cdp.evaluar("location.hash === '#/ventas'");
+      // Y aunque alguien llame al IPC a mano desde la ventana, el proceso principal lo rechaza.
+      ipcEmpleado.obtener = await cdp.evaluar('window.kiosquito.comercio.obtener()');
+      ipcEmpleado.cambiar = await cdp.evaluar("window.kiosquito.acceso.cambiarContrasena({ rol: 'EMPLOYEE', nueva: '9999' })");
+      ipcEmpleado.reconfigurar = await cdp.evaluar(
+        "window.kiosquito.comercio.configurar({ comercio: { nombre: 'X', propietario: 'Y', cuit: '', direccion: '', telefono: '' }, contrasenaPropietario: 'otra-clave-1', contrasenaEmpleado: '5555' })",
+      );
+      await pasos(PASOS_RECUPERACION);
     }
     const info = await cdp.evaluar('window.kiosquito.sistema.info()');
     const nodeExpuesto = await cdp.evaluar("typeof require !== 'undefined' || typeof process !== 'undefined'");
@@ -142,7 +160,7 @@ async function abrirYLeer(capturar) {
     await cdp.evaluar('window.close()');
     cdp.cerrar();
     await Promise.race([termino, esperar(10000)]);
-    return { url: pagina.url, texto, pantallas, info, nodeExpuesto, ipcExpuesto };
+    return { url: pagina.url, texto, pantallas, ipcEmpleado, info, nodeExpuesto, ipcExpuesto };
   } finally {
     if (app.exitCode === null) app.kill();
   }
@@ -156,6 +174,48 @@ const PANTALLAS = [
   ['registro', 'Registro del día'],
   ['admin', 'Ingresos del día'],
   ['diagnostico', 'Versión del esquema'],
+  ['configuracion', 'Código de recuperación'],
+];
+
+const CONTRASENA_PROPIETARIO = 'mostrador-2026';
+const CONTRASENA_EMPLEADO = 'caja1';
+
+/** Asistente inicial: validación, datos del comercio, contraseñas y código. */
+const PASOS_ASISTENTE = [
+  ['asistente-validacion', "await clic('.acceso__formulario button[type=submit]');", 'Escribí el nombre del comercio'],
+  [
+    'asistente-contrasenas',
+    "await escribirEn('.acceso__formulario input', 0, 'Kiosco El Sol'); await escribirEn('.acceso__formulario input', 1, 'María López'); await escribirEn('.acceso__formulario input', 2, '20-12345678-6'); await escribirEn('.acceso__formulario input', 3, '381 555-1234'); await escribirEn('.acceso__formulario input', 4, 'San Martín 450, San Miguel de Tucumán'); await clic('.acceso__formulario button[type=submit]');",
+    'Hay dos usuarios',
+  ],
+  [
+    'asistente-codigo',
+    `await escribirEn('.acceso__formulario input', 0, '${CONTRASENA_PROPIETARIO}'); await escribirEn('.acceso__formulario input', 1, '${CONTRASENA_PROPIETARIO}'); await escribirEn('.acceso__formulario input', 2, '${CONTRASENA_EMPLEADO}'); await escribirEn('.acceso__formulario input', 3, '${CONTRASENA_EMPLEADO}'); await clic('.acceso__formulario button[type=submit]'); await esperarMs(1500); window.__codigo = document.querySelector('[data-prueba=codigo-recuperacion]')?.textContent;`,
+    'Guardá tu código de recuperación',
+  ],
+  ['asistente-fin', "await clic('.codigo__confirmacion input'); await clic('.acceso__enviar');", 'Nueva venta'],
+];
+
+/** Cierre de sesión, contraseña equivocada e ingreso como empleado. */
+const PASOS_EMPLEADO = [
+  ['ingreso', "await escape(); await clic('.logout-button'); await esperarMs(400); await clicTexto('.roles__nombre', 'Empleado');", 'Quién va a usar'],
+  ['ingreso-error', "await escribir('input[name=contrasena]', 'equivocada'); await clic('.acceso__enviar');", 'La contraseña no es correcta'],
+  ['empleado-ventas', `await escribir('input[name=contrasena]', '${CONTRASENA_EMPLEADO}'); await clic('.acceso__enviar');`, 'Nueva venta'],
+];
+
+/** El propietario olvidó la contraseña: la recupera con el código del asistente. */
+const PASOS_RECUPERACION = [
+  [
+    'recuperacion',
+    "await clic('.logout-button'); await esperarMs(400); await clicTexto('.roles__nombre', 'Propietario'); await clic('.acceso__olvido');",
+    'Recuperar acceso',
+  ],
+  [
+    'recuperacion-codigo',
+    "await escribirEn('.acceso__formulario input', 0, window.__codigo.toLowerCase()); await escribirEn('.acceso__formulario input', 1, 'recuperada-2026'); await escribirEn('.acceso__formulario input', 2, 'recuperada-2026'); await clic('.acceso__formulario button[type=submit]'); await esperarMs(1500);",
+    'Listo. Este es tu nuevo código',
+  ],
+  ['recuperacion-fin', "await clic('.codigo__confirmacion input'); await clic('.acceso__enviar');", 'Nueva venta'],
 ];
 
 /** Ayudas que se inyectan en la página para simular al usuario. */
@@ -168,6 +228,12 @@ const AYUDAS_DOM = `
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, valor);
     campo.dispatchEvent(new Event('input', { bubbles: true }));
     await esperarMs(150);
+  };
+  const escribirEn = async (selector, indice, valor) => {
+    const campo = document.querySelectorAll(selector)[indice];
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, valor);
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    await esperarMs(100);
   };
   const escape = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await esperarMs(150); };
 `;
@@ -193,18 +259,29 @@ function verificar(condicion, mensaje) {
 
 try {
   console.log('Primera apertura');
-  const primera = await abrirYLeer(true);
+  const primera = await abrirYLeer(true, 'Configuremos tu comercio');
   verificar(primera.url.startsWith('app://kiosquito/'), `la interfaz se sirve por app:// (${primera.url})`);
-  verificar(primera.texto.includes('Nueva venta'), 'la app abre en la pantalla de venta');
+  verificar(primera.texto.includes('Configuremos tu comercio'), 'el primer uso abre el asistente de configuración');
+  for (const [nombre] of PASOS_ASISTENTE) verificar(primera.pantallas[nombre] === true, `asistente: ${nombre}`);
   for (const [ruta] of PANTALLAS) verificar(primera.pantallas[ruta] === true, `la pantalla ${ruta} se dibuja`);
   if (demo) for (const [nombre] of PASOS_DEMO) verificar(primera.pantallas[nombre] === true, `con datos: ${nombre}`);
+  for (const [nombre] of PASOS_EMPLEADO) verificar(primera.pantallas[nombre] === true, `sesión: ${nombre}`);
+  verificar(primera.pantallas.menuEmpleado === true, 'el empleado no ve Administración ni Ajustes');
+  verificar(primera.pantallas.rutaAdminBloqueada === true, 'el empleado que abre #/admin vuelve a Ventas');
+  for (const [operacion, resultado] of Object.entries(primera.ipcEmpleado)) {
+    const codigo = resultado?.error?.codigo;
+    const esperado = operacion === 'reconfigurar' ? 'YA_CONFIGURADO' : 'NO_AUTORIZADO';
+    verificar(codigo === esperado, `IPC directo como empleado (${operacion}): ${codigo}`);
+  }
+  for (const [nombre] of PASOS_RECUPERACION) verificar(primera.pantallas[nombre] === true, `recuperación: ${nombre}`);
   verificar(primera.info?.ok === true, 'window.kiosquito.sistema.info() responde por IPC');
   verificar(primera.info?.datos.base.versionEsquema >= 1, `la base quedó migrada (esquema ${primera.info?.datos.base.versionEsquema})`);
   verificar(primera.nodeExpuesto === false, 'la interfaz no tiene acceso a require ni a process');
   verificar(primera.ipcExpuesto === false, 'la interfaz no tiene acceso a ipcRenderer');
 
   console.log('Segunda apertura');
-  const segunda = await abrirYLeer(false);
+  const segunda = await abrirYLeer(false, 'Quién va a usar');
+  verificar(segunda.texto.includes('Quién va a usar'), 'al volver a abrir pide ingresar (la sesión no se guarda)');
   verificar(segunda.info?.datos.base.cierreAnteriorLimpio === true, 'el cierre anterior se registró como normal');
   verificar(segunda.info?.datos.arranqueMs > 0, `tiempo de inicio medido: ${segunda.info?.datos.arranqueMs} ms`);
 

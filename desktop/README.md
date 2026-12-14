@@ -48,9 +48,10 @@ src/
     platform/  rutas, registro, protocolo app://, diferencias Electron 22 / actual
     modules/   un módulo por funcionalidad (dominio, repositorio, servicio, canales)
   renderer/    interfaz React
-    app/         rutas (HashRouter), layout y barra lateral
-    features/    una carpeta por pantalla: venta, productos (stock), historial (registro), panel, administracion, diagnostico
-    ui/          componentes y utilidades compartidas (paginación, búsqueda sin acentos, confirmaciones)
+    app/         rutas (HashRouter), sesión (asistente → ingreso → app), guardias de rol, layout y barra lateral
+    features/    una carpeta por pantalla: acceso (asistente, ingreso, recuperación), venta, productos (stock),
+                 historial (registro), panel, administracion, configuracion (Ajustes), diagnostico
+    ui/          componentes y utilidades compartidas (formularios, paginación, búsqueda sin acentos, confirmaciones)
     api/         fuentes de datos de la interfaz (cada etapa conecta la suya con su servicio)
     styles/      tokens de diseño de Kiosquito Web, estilos globales y tipografía Inter local
 tests/         pruebas Vitest y prueba de humo del runtime clásico
@@ -82,6 +83,22 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - La pantalla de venta se carga con la app; las demás se cargan al abrirlas (menos lectura de disco al iniciar).
 - Importes en centavos y cantidades en milésimas (`src/shared/dinero.ts`), iguales en la interfaz y en los servicios.
 - Sin datos simulados: hasta que cada etapa conecte su servicio, las pantallas muestran su estado vacío.
+- `npm run build:demo` compila con datos de demostración (con aviso visible) solo para revisar pantallas.
+
+## Usuarios y sesión (etapa 2)
+
+- Primer uso: asistente con los datos del comercio (nombre y propietario obligatorios; CUIT validado), las
+  contraseñas de propietario (8+ caracteres) y empleado (4+, distinta de la del propietario) y el código de
+  recuperación del propietario, que se muestra una sola vez y se puede imprimir.
+- Ingreso eligiendo Empleado o Propietario. La sesión vive solo en memoria del proceso principal: al cerrar la
+  app hay que volver a ingresar. Sin bloqueo por inactividad.
+- Contraseñas y código guardados solo como hash scrypt (N=2^15, r=8, p=1). Tras 5 intentos fallidos, espera
+  creciente (30 s a 15 min).
+- Permisos en el proceso principal: cada canal declara qué roles lo usan y el procesador IPC lo exige antes de
+  validar la entrada. El menú y las guardias de ruta de la interfaz son solo comodidad.
+- Ajustes (propietario): datos del comercio, contraseñas de ambos usuarios y nuevo código de recuperación.
+- Pruebas: `tests/acceso.test.ts` recorre cada canal exclusivo del propietario como EMPLOYEE (NO_AUTORIZADO, sin
+  cambios en los datos); la prueba de punta a punta lo repite desde la ventana.
 
 ## Pendiente de la etapa 0
 

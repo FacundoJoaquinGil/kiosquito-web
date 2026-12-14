@@ -123,3 +123,37 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Etapa 2: nombres largos de comercio o propietario no deben empujar el botón de salida. */
+.profile-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-name,
+.profile-store {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.profile-store {
+  margin: 2px 0 0;
+}
+
+.logout-button {
+  flex-shrink: 0;
+  margin-left: 0.5rem;
+}
+
+.settings-button--activo,
+.settings-button--activo:hover {
+  background-color: var(--background-active);
+  color: #fff;
+  transform: none;
+}
+
+.settings-button--activo img,
+.settings-button--activo:hover img {
+  filter: brightness(0) invert(1);
+}

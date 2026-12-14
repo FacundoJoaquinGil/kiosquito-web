@@ -6,7 +6,8 @@ type Canales =
   | 'acceso:iniciarSesion'
   | 'acceso:cerrarSesion'
   | 'acceso:cambiarContrasena'
-  | 'acceso:recuperar';
+  | 'acceso:recuperar'
+  | 'acceso:nuevoCodigo';
 
 export function manejadoresAcceso(servicio: ServicioAcceso): Pick<Manejadores, Canales> {
   return {
@@ -15,5 +16,6 @@ export function manejadoresAcceso(servicio: ServicioAcceso): Pick<Manejadores, C
     'acceso:cerrarSesion': () => servicio.cerrarSesion(),
     'acceso:cambiarContrasena': (entrada) => servicio.cambiarContrasena(entrada),
     'acceso:recuperar': (entrada) => servicio.recuperar(entrada),
+    'acceso:nuevoCodigo': (entrada) => servicio.nuevoCodigo(entrada),
   };
 }

@@ -43,6 +43,9 @@ export class RepositorioComercio {
       cambiarContrasena: db.prepare(
         'UPDATE usuarios SET hash_contrasena = @hash, actualizado_en = @ahora WHERE rol = @rol',
       ),
+      cambiarCodigo: db.prepare(
+        "UPDATE usuarios SET hash_recuperacion = @hash, actualizado_en = @ahora WHERE rol = 'OWNER'",
+      ),
       cambiarRecuperacion: db.prepare(
         "UPDATE usuarios SET hash_contrasena = @hashContrasena, hash_recuperacion = @hashRecuperacion, actualizado_en = @ahora WHERE rol = 'OWNER'",
       ),
@@ -95,6 +98,10 @@ export class RepositorioComercio {
 
   cambiarContrasena(rol: Rol, hash: string, ahora: string): void {
     this.sql.cambiarContrasena.run({ rol, hash, ahora });
+  }
+
+  cambiarCodigoRecuperacion(hash: string, ahora: string): void {
+    this.sql.cambiarCodigo.run({ hash, ahora });
   }
 
   /** Recuperación: nueva contraseña y nuevo código en una sola escritura (el código usado deja de servir). */

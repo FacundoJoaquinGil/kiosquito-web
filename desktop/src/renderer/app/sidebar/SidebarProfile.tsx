@@ -1,29 +1,49 @@
 /**
- * Perfil al pie de la barra lateral: comercio y rol de la sesión.
- * La sesión real llega en la etapa 2; hasta entonces se muestra "Sin sesión"
- * y el botón de cerrar sesión queda deshabilitado.
+ * Perfil al pie de la barra lateral: quién está usando la caja y en qué comercio.
+ * Ajustes solo aparece para el propietario; cerrar sesión vuelve a la pantalla de ingreso.
  */
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-import { obtenerPerfil, type Perfil } from '../../api/fuentes';
-import { useDatos } from '../../api/useDatos';
+import { llamar } from '../../api/llamar';
 import engranaje from '../../assets/iconos/engranaje.svg';
 import logout from '../../assets/iconos/logout.svg';
 import usuario from '../../assets/iconos/user.svg';
+import { esPropietario, useSesion } from '../sesion/contexto';
 import './SidebarProfile.css';
-
-const NOMBRE_ROL = { OWNER: 'Propietario', EMPLOYEE: 'Empleado' } as const;
 
 export default function SidebarProfile() {
   const navegar = useNavigate();
-  const { datos: perfil } = useDatos<Perfil>(obtenerPerfil, { comercio: null, rol: null });
+  const { pathname } = useLocation();
+  const enAjustes = pathname.startsWith('/configuracion') || pathname.startsWith('/diagnostico');
+  const { perfil, establecer, recargar } = useSesion();
+  const [saliendo, setSaliendo] = useState(false);
+
+  async function cerrarSesion() {
+    setSaliendo(true);
+    try {
+      establecer(await llamar(window.kiosquito.acceso.cerrarSesion()));
+      navegar('/ventas', { replace: true });
+    } catch {
+      await recargar();
+    } finally {
+      setSaliendo(false);
+    }
+  }
 
   return (
     <section className="sidebar-profile-container">
-      <button type="button" className="settings-button" onClick={() => navegar('/diagnostico')}>
-        <img src={engranaje} alt="" />
-        <span>Ajustes</span>
-      </button>
+      {esPropietario(perfil) && (
+        <button
+          type="button"
+          className={`settings-button${enAjustes ? ' settings-button--activo' : ''}`}
+          aria-current={enAjustes ? 'page' : undefined}
+          onClick={() => navegar('/configuracion')}
+        >
+          <img src={engranaje} alt="" />
+          <span>Ajustes</span>
+        </button>
+      )}
 
       <div className="profile-card">
         <div className="profile-image">
@@ -31,11 +51,22 @@ export default function SidebarProfile() {
         </div>
 
         <div className="profile-info">
-          <span className="profile-name">{perfil.rol ? NOMBRE_ROL[perfil.rol] : 'Sin sesión'}</span>
-          <p className="profile-store">{perfil.comercio ?? 'Kiosquito'}</p>
+          <span className="profile-name" title={perfil.nombre ?? undefined}>
+            {perfil.nombre ?? 'Sin sesión'}
+          </span>
+          <p className="profile-store" title={perfil.comercio ?? undefined}>
+            {perfil.comercio ?? 'Kiosquito'}
+          </p>
         </div>
 
-        <button type="button" className="logout-button" aria-label="Cerrar sesión" disabled={perfil.rol === null}>
+        <button
+          type="button"
+          className="logout-button"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          disabled={saliendo}
+          onClick={() => void cerrarSesion()}
+        >
           <img src={logout} alt="" />
         </button>
       </div>

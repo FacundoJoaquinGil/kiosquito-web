@@ -1,0 +1,132 @@
+/* Ajustes del propietario. Usa las piezas de ui/formulario.css y la hoja del código de acceso.css. */
+@import '../acceso/acceso.css';
+
+.configuracion__encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: var(--pagina-separacion);
+}
+
+.configuracion__encabezado h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.configuracion__encabezado p {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.configuracion__encabezado .boton {
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.configuracion__secciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pagina-separacion);
+  max-width: 980px;
+}
+
+.configuracion__seccion {
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--background-secondary);
+}
+
+.configuracion__seccion-encabezado {
+  margin-bottom: 20px;
+}
+
+.configuracion__seccion-encabezado h2 {
+  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.configuracion__seccion-encabezado p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.configuracion__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.configuracion__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.configuracion__grilla-completa {
+  grid-column: 1 / -1;
+}
+
+.configuracion__columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.configuracion__tarjeta {
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--background-main);
+}
+
+.configuracion__tarjeta h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.configuracion__tarjeta .boton {
+  align-self: flex-start;
+}
+
+.configuracion__pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.configuracion__pie .aviso {
+  flex: 1;
+}
+
+.configuracion__en-linea {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.configuracion__en-linea .campo {
+  flex: 0 1 360px;
+}
+
+/* El botón se alinea con la caja de texto, no con la etiqueta. */
+.configuracion__en-linea .boton {
+  margin-top: 27px;
+}
+
+.configuracion__cargando {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1100px) {
+  .configuracion__columnas {
+    grid-template-columns: 1fr;
+  }
+}

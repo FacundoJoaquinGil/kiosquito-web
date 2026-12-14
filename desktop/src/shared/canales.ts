@@ -16,6 +16,7 @@ export const CANALES = [
   'acceso:cerrarSesion',
   'acceso:cambiarContrasena',
   'acceso:recuperar',
+  'acceso:nuevoCodigo',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

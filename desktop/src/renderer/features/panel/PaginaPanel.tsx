@@ -4,8 +4,7 @@
  */
 import { NavLink } from 'react-router-dom';
 
-import { obtenerPerfil, type Perfil } from '../../api/fuentes';
-import { useDatos } from '../../api/useDatos';
+import { useSesion } from '../../app/sesion/contexto';
 import agregarProducto from '../../assets/iconos/agregar-producto.svg';
 import flecha from '../../assets/iconos/flecha.svg';
 import registrarVenta from '../../assets/iconos/registrar-venta.svg';
@@ -24,7 +23,7 @@ function fechaDeHoy(): string {
 }
 
 export default function PaginaPanel() {
-  const { datos: perfil } = useDatos<Perfil>(obtenerPerfil, { comercio: null, rol: null });
+  const { perfil } = useSesion();
 
   return (
     <main className="panel-control">

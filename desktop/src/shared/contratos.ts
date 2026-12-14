@@ -51,11 +51,16 @@ export const esquemaDatosComercio = z.object({
 export type DatosComercio = z.output<typeof esquemaDatosComercio>;
 export type DatosComercioEntrada = z.input<typeof esquemaDatosComercio>;
 
-export const esquemaConfiguracionInicial = z.object({
-  comercio: esquemaDatosComercio,
-  contrasenaPropietario: contrasena('OWNER'),
-  contrasenaEmpleado: contrasena('EMPLOYEE'),
-});
+export const esquemaConfiguracionInicial = z
+  .object({
+    comercio: esquemaDatosComercio,
+    contrasenaPropietario: contrasena('OWNER'),
+    contrasenaEmpleado: contrasena('EMPLOYEE'),
+  })
+  .refine((datos) => datos.contrasenaPropietario !== datos.contrasenaEmpleado, {
+    message: 'Las contraseñas del propietario y del empleado tienen que ser distintas',
+    path: ['contrasenaEmpleado'],
+  });
 
 export type ConfiguracionInicial = z.input<typeof esquemaConfiguracionInicial>;
 
@@ -70,6 +75,8 @@ export const esquemaCambioContrasena = z.discriminatedUnion('rol', [
 ]);
 
 export type CambioContrasena = z.input<typeof esquemaCambioContrasena>;
+
+export const esquemaNuevoCodigo = z.object({ contrasena: z.string().min(1).max(MAXIMO_CONTRASENA) });
 
 export const esquemaRecuperacion = z.object({
   codigo: z.string().trim().min(1).max(64),
@@ -114,6 +121,7 @@ export interface MapaApi {
   'acceso:cerrarSesion': { entrada: void; salida: Perfil };
   'acceso:cambiarContrasena': { entrada: CambioContrasena; salida: null };
   'acceso:recuperar': { entrada: z.input<typeof esquemaRecuperacion>; salida: CodigoRecuperacion };
+  'acceso:nuevoCodigo': { entrada: z.input<typeof esquemaNuevoCodigo>; salida: CodigoRecuperacion };
 }
 
 /* ------------------------------------------------------------------ */
@@ -139,6 +147,7 @@ export const CONTRATOS = {
   'acceso:cerrarSesion': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
   'acceso:cambiarContrasena': { entrada: esquemaCambioContrasena, acceso: SOLO_PROPIETARIO },
   'acceso:recuperar': { entrada: esquemaRecuperacion, acceso: 'publico' },
+  'acceso:nuevoCodigo': { entrada: esquemaNuevoCodigo, acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */

@@ -1,0 +1,182 @@
+/* Formularios comunes: asistente inicial, ingreso y configuración. */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.campo__etiqueta {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.campo__obligatorio {
+  color: var(--color-primary);
+}
+
+.campo__opcional {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.campo__entrada {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--background-secondary);
+  color: var(--text-primary);
+  font-size: 15px;
+  outline: none;
+  transition: border-color var(--transition-fast) var(--ease), box-shadow var(--transition-fast) var(--ease);
+}
+
+.campo__entrada::placeholder {
+  color: var(--text-placeholder);
+}
+
+.campo__entrada:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--color-primary-smooth);
+}
+
+.campo__entrada--error,
+.campo__envoltura--error .campo__entrada {
+  border-color: var(--danger);
+}
+
+.campo__envoltura {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campo__entrada--icono {
+  padding: 0 48px 0 44px;
+}
+
+.campo__icono {
+  position: absolute;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.campo__ver {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.campo__ver:hover {
+  background: var(--background-hover);
+}
+
+.campo__ver img {
+  width: 20px;
+  height: 20px;
+  opacity: 0.6;
+}
+
+.campo__error {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.campo__ayuda {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.aviso {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.aviso--error {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.aviso--exito {
+  background: #e8f7ee;
+  color: #166534;
+}
+
+.aviso--info {
+  background: var(--color-primary-bg);
+  color: #8a3b06;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast) var(--ease), opacity var(--transition-fast) var(--ease);
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.boton--primario {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.boton--primario:not(:disabled):hover {
+  background: var(--color-primary-hover);
+}
+
+.boton--secundario {
+  border: 1.5px solid var(--border-color);
+  background: var(--background-secondary);
+  color: var(--text-primary);
+}
+
+.boton--secundario:not(:disabled):hover {
+  background: var(--background-hover);
+}
+
+.boton--enlace {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.boton--enlace:not(:disabled):hover {
+  text-decoration: underline;
+}
+
+.boton__flecha {
+  width: 18px;
+  height: 18px;
+  filter: brightness(0) invert(1);
+}

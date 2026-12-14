@@ -26,3 +26,27 @@
   font-weight: 600;
   text-align: center;
 }
+
+/* Error al pedir la sesión al proceso principal (raro: base dañada o error interno). */
+.sesion-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 100vh;
+  padding: 32px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.sesion-error button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

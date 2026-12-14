@@ -17,7 +17,8 @@
 .content .panel-control,
 .content .registro-container,
 .content .stock-page,
-.content .panel-administracion__container {
+.content .panel-administracion__container,
+.content .configuracion {
   padding: var(--pagina-margen);
 }
 

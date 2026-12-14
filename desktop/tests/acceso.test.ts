@@ -49,6 +49,7 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'acceso:cerrarSesion': undefined,
   'acceso:cambiarContrasena': { rol: 'EMPLOYEE', nueva: '9999' },
   'acceso:recuperar': { codigo: 'XXXX-XXXX-XXXX-XXXX-XXXX', nueva: 'otra-clave-123' },
+  'acceso:nuevoCodigo': { contrasena: CONTRASENA_PROPIETARIO },
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -112,6 +113,7 @@ describe('configuración inicial', () => {
       { ...CONFIGURACION, comercio: { ...CONFIGURACION.comercio, cuit: '20-12345678-5' } },
       { ...CONFIGURACION, contrasenaPropietario: 'corta' },
       { ...CONFIGURACION, contrasenaEmpleado: '123' },
+      { ...CONFIGURACION, contrasenaEmpleado: CONTRASENA_PROPIETARIO },
       { ...CONFIGURACION, rol: 'OWNER', extra: true, comercio: { ...CONFIGURACION.comercio, nombre: 'x'.repeat(101) } },
     ];
     for (const caso of casos) {
@@ -235,7 +237,7 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
 
   it('hay canales exclusivos del propietario para probar', () => {
     expect(soloPropietario).toEqual(
-      expect.arrayContaining(['comercio:obtener', 'comercio:actualizar', 'acceso:cambiarContrasena']),
+      expect.arrayContaining(['comercio:obtener', 'comercio:actualizar', 'acceso:cambiarContrasena', 'acceso:nuevoCodigo']),
     );
   });
 
@@ -285,6 +287,16 @@ describe('administración del propietario', () => {
     expect((await llamar('acceso:iniciarSesion', { rol: 'OWNER', contrasena: 'nueva-clave-1' })).ok).toBe(true);
   });
 
+  it('no acepta que las dos contraseñas queden iguales', async () => {
+    expect(await llamar('acceso:cambiarContrasena', { rol: 'EMPLOYEE', nueva: CONTRASENA_PROPIETARIO })).toMatchObject({
+      ok: false,
+      error: { codigo: 'CONTRASENA_REPETIDA' },
+    });
+    expect(
+      await llamar('acceso:cambiarContrasena', { rol: 'OWNER', actual: CONTRASENA_PROPIETARIO, nueva: CONTRASENA_EMPLEADO }),
+    ).toMatchObject({ ok: false, error: { codigo: 'CONTRASENA_REPETIDA' } });
+  });
+
   it('fija la contraseña del empleado', async () => {
     await datos('acceso:cambiarContrasena', { rol: 'EMPLOYEE', nueva: '5678' });
     await datos('acceso:cerrarSesion');
@@ -317,6 +329,22 @@ describe('recuperación del propietario', () => {
       ok: false,
       error: { codigo: 'CODIGO_INVALIDO' },
     });
+  });
+
+  it('el propietario puede reemplazar el código; el anterior deja de servir', async () => {
+    await datos('acceso:iniciarSesion', { rol: 'OWNER', contrasena: CONTRASENA_PROPIETARIO });
+    expect(await llamar('acceso:nuevoCodigo', { contrasena: 'equivocada' })).toMatchObject({
+      ok: false,
+      error: { codigo: 'CREDENCIALES_INVALIDAS' },
+    });
+    const { codigoRecuperacion } = await datos<{ codigoRecuperacion: string }>('acceso:nuevoCodigo', {
+      contrasena: CONTRASENA_PROPIETARIO,
+    });
+    await datos('acceso:cerrarSesion');
+    expect(await llamar('acceso:recuperar', { codigo, nueva: 'otra-clave-99' })).toMatchObject({
+      error: { codigo: 'CODIGO_INVALIDO' },
+    });
+    expect((await llamar('acceso:recuperar', { codigo: codigoRecuperacion, nueva: 'otra-clave-99' })).ok).toBe(true);
   });
 
   it('un código incorrecto no cambia nada y los intentos también se limitan', async () => {
