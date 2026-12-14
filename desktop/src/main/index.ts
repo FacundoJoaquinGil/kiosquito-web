@@ -16,16 +16,16 @@ import { abrirBase, type Base } from './db/conexion';
 import { MIGRACIONES } from './db/migraciones';
 import { migrar } from './db/migrador';
 import { respaldarAntesDeMigrar } from './db/respaldo-previo';
-import { crearProcesador, type Manejadores } from './ipc/procesador';
+import { crearProcesador } from './ipc/procesador';
 import { registrarCanales } from './ipc/registrar';
-import { manejadoresSistema } from './modules/sistema/canales';
+import { crearManejadores } from './modules';
 import { ServicioSistema } from './modules/sistema/servicio';
 import { registrarEsquemaPrivilegiado, registrarProtocolo } from './platform/protocolo';
 import { Registro } from './platform/registro';
 import { crearCarpetas, resolverRutas } from './platform/rutas';
 import { varianteActual } from './platform/runtime';
 import { URL_INICIO, esOrigenPropio } from './platform/seguridad';
-import { sesion } from './sesion';
+import { Sesion } from './sesion';
 import { aplicarPoliticasDeContenido, crearVentanaPrincipal } from './ventana';
 
 const inicioProceso = Date.now();
@@ -117,7 +117,8 @@ async function iniciar(): Promise<void> {
   aplicarPoliticasDeContenido(urlDesarrollo);
   registrarProtocolo(rutas.renderer);
 
-  const manejadores: Manejadores = { ...manejadoresSistema(sistema) };
+  const sesion = new Sesion();
+  const manejadores = crearManejadores(db, sistema, sesion);
   registrarCanales(
     crearProcesador({
       manejadores,

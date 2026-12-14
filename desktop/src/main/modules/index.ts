@@ -1,0 +1,35 @@
+/**
+ * Arma los servicios de negocio y sus manejadores IPC sobre una base abierta.
+ * Lo usan el proceso principal y las pruebas, así ambos ejercitan exactamente el mismo cableado.
+ */
+import type { Base } from '../db/conexion';
+import type { Manejadores } from '../ipc/procesador';
+import type { Sesion } from '../sesion';
+import { manejadoresAcceso } from './acceso/canales';
+import { LimiteIntentos } from './acceso/limite-intentos';
+import { ServicioAcceso } from './acceso/servicio';
+import { manejadoresComercio } from './comercio/canales';
+import { RepositorioComercio } from './comercio/repositorio';
+import { ServicioComercio } from './comercio/servicio';
+import { manejadoresSistema } from './sistema/canales';
+import type { ServicioSistema } from './sistema/servicio';
+
+export interface OpcionesModulos {
+  /** Reloj inyectable para las pruebas del límite de intentos. */
+  ahora?: () => number;
+}
+
+export function crearManejadores(
+  base: Base,
+  sistema: ServicioSistema,
+  sesion: Sesion,
+  opciones: OpcionesModulos = {},
+): Manejadores {
+  const repositorioComercio = new RepositorioComercio(base);
+  const limite = new LimiteIntentos(opciones.ahora);
+  return {
+    ...manejadoresSistema(sistema),
+    ...manejadoresComercio(new ServicioComercio(repositorioComercio, sesion)),
+    ...manejadoresAcceso(new ServicioAcceso(repositorioComercio, sesion, limite)),
+  };
+}

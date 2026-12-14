@@ -8,8 +8,8 @@
  *   4. La entrada cumple el esquema Zod del contrato.
  * Recién entonces se llama al servicio. Todo error se devuelve como código; nada se filtra.
  */
-import type { Canal, } from '../../shared/canales';
-import { CONTRATOS, type MapaApi, type Rol } from '../../shared/contratos';
+import type { Canal } from '../../shared/canales';
+import { CONTRATOS, type Contrato, type EntradaValidada, type MapaApi, type Rol } from '../../shared/contratos';
 import { ErrorDominio, type Resultado } from '../../shared/errores';
 
 export interface ContextoLlamada {
@@ -18,7 +18,7 @@ export interface ContextoLlamada {
 
 export type Manejadores = {
   [C in Canal]: (
-    entrada: MapaApi[C]['entrada'],
+    entrada: EntradaValidada<C>,
     contexto: ContextoLlamada,
   ) => MapaApi[C]['salida'] | Promise<MapaApi[C]['salida']>;
 };
@@ -56,7 +56,7 @@ export function crearProcesador(dependencias: DependenciasProcesador) {
       return fallo('REMITENTE_INVALIDO', 'Operación no permitida.');
     }
 
-    const contrato = CONTRATOS[canal];
+    const contrato: Contrato = CONTRATOS[canal];
     const rol = dependencias.rolActual();
     if (contrato.acceso !== 'publico') {
       if (rol === null) return fallo('SIN_SESION', 'Iniciá sesión para continuar.');

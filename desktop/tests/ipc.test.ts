@@ -9,7 +9,8 @@ const VALIDO: Remitente = { id: 1, url: 'app://kiosquito/index.html' };
 
 function crear(opciones: { info?: () => InfoSistema; rol?: Rol | null } = {}) {
   const registrarError = vi.fn();
-  const manejadores: Manejadores = { 'sistema:info': opciones.info ?? (() => INFO) };
+  // Solo sistema:info: el resto de los canales se prueba con los servicios reales en acceso.test.ts.
+  const manejadores = { 'sistema:info': opciones.info ?? (() => INFO) } as Partial<Manejadores> as Manejadores;
   const procesar = crearProcesador({
     manejadores,
     rolActual: () => opciones.rol ?? null,

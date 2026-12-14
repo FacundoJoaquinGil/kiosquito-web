@@ -5,7 +5,6 @@
  * compatibilidad, funciona de verdad en ese runtime.
  */
 import assert from 'assert';
-import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -15,7 +14,9 @@ import { MIGRACIONES } from '../../src/main/db/migraciones';
 import { migrar, versionEsquema } from '../../src/main/db/migrador';
 import { respaldarAntesDeMigrar } from '../../src/main/db/respaldo-previo';
 import { crearProcesador } from '../../src/main/ipc/procesador';
+import { crearManejadores } from '../../src/main/modules';
 import { ServicioSistema } from '../../src/main/modules/sistema/servicio';
+import { Sesion } from '../../src/main/sesion';
 
 async function principal(): Promise<void> {
   const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'kiosquito-clasico-'));
@@ -46,9 +47,10 @@ async function principal(): Promise<void> {
     assert.strictEqual(comprobarIntegridad(db, true), 'ok');
 
     // 3. IPC con validación Zod en Node 16.
+    const sesion = new Sesion();
     const procesar = crearProcesador({
-      manejadores: { 'sistema:info': () => servicio.info() },
-      rolActual: () => null,
+      manejadores: crearManejadores(db, servicio, sesion),
+      rolActual: () => sesion.rol(),
       remitenteValido: (r) => r.id === 1,
       registrarError: () => undefined,
     });
@@ -62,9 +64,19 @@ async function principal(): Promise<void> {
     assert.ok(fs.existsSync(copia));
     assert.ok(db.serialize().length > 0);
 
-    // 5. Hash de contraseñas sin módulos nativos (etapa 2).
-    const clave = crypto.scryptSync('contraseña', crypto.randomBytes(16), 32, { N: 16384, r: 8, p: 1 });
-    assert.strictEqual(clave.length, 32);
+    // 5. Configuración, ingreso por rol y permisos (etapa 2): scrypt con los parámetros reales en Node 16.
+    const origen = { id: 1, url: 'app://kiosquito/' };
+    const configuracion = await procesar('comercio:configurar', origen, {
+      comercio: { nombre: 'Kiosco Humo', propietario: 'Ana', cuit: '', direccion: '', telefono: '' },
+      contrasenaPropietario: 'propietario-123',
+      contrasenaEmpleado: '4321',
+    });
+    assert.ok(configuracion.ok, 'la configuración inicial debería funcionar');
+    await procesar('acceso:cerrarSesion', origen, undefined);
+    const ingreso = await procesar('acceso:iniciarSesion', origen, { rol: 'EMPLOYEE', contrasena: '4321' });
+    assert.ok(ingreso.ok && sesion.rol() === 'EMPLOYEE');
+    const denegado = await procesar('comercio:obtener', origen, undefined);
+    assert.ok(!denegado.ok && denegado.error.codigo === 'NO_AUTORIZADO');
 
     const sqlite = servicio.info().versiones.sqlite;
     servicio.marcarCierreLimpio();
