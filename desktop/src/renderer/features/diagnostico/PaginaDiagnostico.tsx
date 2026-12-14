@@ -1,25 +1,25 @@
 /**
- * Etapa 0: pantalla de diagnóstico.
- * Confirma que la interfaz, el preload, el IPC y la base funcionan de punta a punta,
- * y muestra los datos que se anotan al medir en el equipo de referencia.
- * En la etapa 1 se reemplaza por las pantallas migradas de Kiosquito Web.
+ * Pantalla de diagnóstico: confirma que la interfaz, el preload, el IPC y la base
+ * funcionan, y muestra los datos que se anotan al medir en el equipo de referencia.
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import type { InfoSistema } from '../shared/contratos';
+import type { InfoSistema } from '../../../shared/contratos';
+import './diagnostico.css';
 
 type Estado =
   | { tipo: 'cargando' }
   | { tipo: 'listo'; info: InfoSistema }
   | { tipo: 'error'; mensaje: string };
 
-export default function App() {
+export default function PaginaDiagnostico() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
 
-  const consultar = useCallback(async () => {
-    const resultado = await window.kiosquito.sistema.info();
+  const aplicar = useCallback((resultado: Awaited<ReturnType<typeof window.kiosquito.sistema.info>>) => {
     setEstado(resultado.ok ? { tipo: 'listo', info: resultado.datos } : { tipo: 'error', mensaje: resultado.error.mensaje });
   }, []);
+
+  const consultar = useCallback(() => window.kiosquito.sistema.info().then(aplicar), [aplicar]);
 
   useEffect(() => {
     void consultar();
@@ -29,7 +29,7 @@ export default function App() {
     <main className="diagnostico">
       <header className="diagnostico__encabezado">
         <h1>Kiosquito</h1>
-        <p>Base técnica de escritorio · etapa 0</p>
+        <p>Diagnóstico del sistema</p>
       </header>
 
       {estado.tipo === 'cargando' && <p className="diagnostico__aviso">Consultando el sistema…</p>}

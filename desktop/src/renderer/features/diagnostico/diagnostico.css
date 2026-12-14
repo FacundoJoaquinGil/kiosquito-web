@@ -1,21 +1,8 @@
-/* Estilos de la pantalla de diagnóstico (etapa 0). Usa los tokens de variables.css. */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--background-main);
-  color: var(--text-primary);
-  font-family: 'Segoe UI', Tahoma, sans-serif;
-}
+/* Pantalla de diagnóstico: versiones, memoria, esquema y tiempo de inicio. */
 
 .diagnostico {
   max-width: 880px;
-  margin: 48px auto;
+  margin: 32px auto;
   padding: 32px;
   background: var(--background-secondary);
   border: 1px solid var(--border-color);

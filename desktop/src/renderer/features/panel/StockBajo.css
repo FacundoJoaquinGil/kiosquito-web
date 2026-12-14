@@ -1,0 +1,188 @@
+/* ==========================
+   Badge cantidad
+========================== */
+
+.stock-bajo-ql-cantidad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  height: 20px;
+  padding: 0.45rem 0.9rem;
+  margin-left: 10px;
+
+  border-radius: 999px;
+
+  background: var(--background-danger);
+  color: var(--danger);
+
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* ==========================
+   Estado vacío
+========================== */
+
+.stock-bajo-ql-vacio {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 3rem;
+
+  color: var(--text-secondary);
+
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* ==========================
+   Item
+========================== */
+
+.stock-bajo-ql-item {
+  display: flex;
+  align-items: center;
+}
+
+.stock-bajo-ql-content {
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  gap: 2rem;
+}
+
+/* ==========================
+   Nombre
+========================== */
+
+.stock-bajo-ql-producto-nombre {
+  flex: 1;
+
+  font-size: 1rem;
+  font-weight: 500;
+
+  color: var(--text-primary);
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================
+   Barra + stock
+========================== */
+
+.stock-bajo-ql-info {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 1rem;
+  min-width: 210px;
+}
+
+/* ==========================
+   Barra
+========================== */
+
+.stock-bajo-ql-barra {
+  flex: 1;
+
+  height: 8px;
+
+  background: var(--background-main);
+  border-radius: 999px;
+
+  overflow: hidden;
+}
+
+.stock-bajo-ql-barra-progreso {
+  height: 100%;
+
+  border-radius: inherit;
+
+  transition: width 0.3s ease;
+}
+
+/* ==========================
+   Stock
+========================== */
+
+.stock-bajo-ql-stock-texto {
+  width: 42px;
+
+  text-align: right;
+
+  font-size: 0.95rem;
+  font-weight: 600;
+
+  color: var(--text-secondary);
+}
+
+/* ==========================
+   Acciones
+========================== */
+
+.stock-bajo-ql-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* ==========================
+   Header
+========================== */
+
+.stock-bajo-ql-header {
+  display: flex;
+  align-items: center;
+
+  gap: 0.75rem;
+}
+
+.stock-bajo-ql-header-icon {
+  width: 20px;
+  height: 20px;
+
+  flex-shrink: 0;
+}
+
+.stock-bajo-ql-header-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.stock-bajo-ql-header-text h2 {
+  margin: 0;
+
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+
+  color: var(--text-primary);
+}
+
+.stock-bajo-ql-header-text p {
+  margin: 2px 0 0;
+
+  font-size: 0.9rem;
+  line-height: 1.2;
+
+  color: var(--text-secondary);
+}
+/* Pantallas de 1280 px o menos: los botones del encabezado no se parten en dos líneas. */
+.stock-bajo-ql-actions {
+  flex-shrink: 0;
+}
+
+.stock-bajo-ql-actions .dashboard-card-action,
+.stock-bajo-ql-cantidad {
+  white-space: nowrap;
+}
+
+.stock-bajo-ql-cantidad {
+  height: auto;
+  padding: 0.3rem 0.75rem;
+}
