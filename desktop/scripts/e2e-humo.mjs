@@ -169,9 +169,12 @@ async function abrirYLeer(capturar, textoInicial) {
         "window.kiosquito.stock.ajustar({ modo: 'CONTEO', productoId: 1, stockRealMilesimas: 0, nota: '' })",
       );
       ipcEmpleado.historialCaja = await cdp.evaluar('window.kiosquito.caja.historial({})');
-      ipcEmpleado.cancelarVentaAnterior = await cdp.evaluar(
-        "window.kiosquito.devoluciones.registrar({ tipo: 'CANCELACION', claveIdempotencia: 'e2e-empleado-anterior', ventaId: 1, motivo: 'x', reintegroEntregado: true })",
-      );
+      // Solo sin datos de demostración: ahí la venta #1 es de una caja ya cerrada (en la demo, de la caja abierta).
+      if (!demo) {
+        ipcEmpleado.cancelarVentaAnterior = await cdp.evaluar(
+          "window.kiosquito.devoluciones.registrar({ tipo: 'CANCELACION', claveIdempotencia: 'e2e-empleado-anterior', ventaId: 1, motivo: 'x', reintegroEntregado: true })",
+        );
+      }
       ipcEmpleado.listarDevoluciones = await cdp.evaluar('window.kiosquito.devoluciones.listar({})');
       if (!demo) {
         await pasos(PASOS_CAJA_EMPLEADO);
