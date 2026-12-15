@@ -110,6 +110,16 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'devoluciones:marcarEntregado': { devolucionId: 1 },
   'devoluciones:listar': {},
   'reportes:periodo': { desde: '2026-12-01', hasta: '2026-12-15' },
+  'respaldos:estado': undefined,
+  'respaldos:configurar': { contrasena: 'copias-seguras-2026' },
+  'respaldos:elegirCarpeta': undefined,
+  'respaldos:ajustar': { automatico: false },
+  'respaldos:crear': undefined,
+  'respaldos:cambiarContrasena': { credencial: 'copias-seguras-2026', nueva: 'otra-clave-copias' },
+  'respaldos:nuevaClave': { contrasena: 'copias-seguras-2026' },
+  'respaldos:elegirArchivo': undefined,
+  'respaldos:restaurar': { credencial: 'copias-seguras-2026' },
+  'sistema:disco': undefined,
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -310,6 +320,13 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
         'caja:historial',
         'devoluciones:listar',
         'reportes:periodo',
+        'respaldos:estado',
+        'respaldos:configurar',
+        'respaldos:elegirCarpeta',
+        'respaldos:ajustar',
+        'respaldos:crear',
+        'respaldos:cambiarContrasena',
+        'respaldos:nuevaClave',
       ]),
     );
     // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.
@@ -330,12 +347,20 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
       'registro:delDia',
       'devoluciones:registrar',
       'devoluciones:marcarEntregado',
+      'sistema:disco',
     ] as const) {
       expect(soloPropietario).not.toContain(canal);
     }
   });
 
   it.each(soloPropietario)('%s responde NO_AUTORIZADO con una entrada válida', async (canal) => {
+    expect(await llamar(canal, ENTRADAS_VALIDAS[canal])).toMatchObject({ ok: false, error: { codigo: 'NO_AUTORIZADO' } });
+  });
+
+  // Restaurar es público por el asistente inicial, pero con el comercio configurado solo lo hace el propietario.
+  it.each(['respaldos:elegirArchivo', 'respaldos:restaurar'] as const)('%s responde NO_AUTORIZADO al empleado', async (canal) => {
+    expect(await llamar(canal, ENTRADAS_VALIDAS[canal])).toMatchObject({ ok: false, error: { codigo: 'NO_AUTORIZADO' } });
+    await datos('acceso:cerrarSesion');
     expect(await llamar(canal, ENTRADAS_VALIDAS[canal])).toMatchObject({ ok: false, error: { codigo: 'NO_AUTORIZADO' } });
   });
 

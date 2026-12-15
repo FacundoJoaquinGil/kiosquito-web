@@ -14,7 +14,9 @@ import { MIGRACIONES } from '../../src/main/db/migraciones';
 import { migrar, versionEsquema } from '../../src/main/db/migrador';
 import { respaldarAntesDeMigrar } from '../../src/main/db/respaldo-previo';
 import { crearProcesador } from '../../src/main/ipc/procesador';
-import { crearManejadores } from '../../src/main/modules';
+import { crearManejadores, crearModulos } from '../../src/main/modules';
+import { aplicarRestauracionPendiente } from '../../src/main/db/restauracion';
+import { espacioLibre } from '../../src/main/platform/disco';
 import { ServicioSistema } from '../../src/main/modules/sistema/servicio';
 import { Sesion } from '../../src/main/sesion';
 
@@ -130,6 +132,54 @@ async function principal(): Promise<void> {
     assert.ok(ingreso.ok && sesion.rol() === 'EMPLOYEE');
     const denegado = await procesar('comercio:obtener', origen, undefined);
     assert.ok(!denegado.ok && denegado.error.codigo === 'NO_AUTORIZADO');
+
+    // 10. Copias cifradas (etapa 8): X25519, scrypt, HKDF y AES-GCM de BoringSSL en Electron 22,
+    //     espacio libre sin fs.statfs, y restauración completa.
+    const libre = await espacioLibre(carpeta);
+    assert.ok(libre !== null && libre > 0, 'el espacio libre se obtiene sin fs.statfs');
+    const pendrive = path.join(carpeta, 'pendrive');
+    fs.mkdirSync(pendrive);
+    let reinicios = 0;
+    let elegido: string | null = null;
+    const modulos = crearModulos(db, servicio, sesion, {
+      respaldos: {
+        elegirCarpeta: async () => pendrive,
+        elegirArchivo: async () => elegido,
+        reiniciar: () => {
+          reinicios++;
+        },
+      },
+    });
+    const copias = crearProcesador({
+      manejadores: modulos.manejadores,
+      bloqueo: (canal) => modulos.respaldos.bloqueo(canal),
+      rolActual: () => sesion.rol(),
+      remitenteValido: () => true,
+      registrarError: () => undefined,
+    });
+    await copias('acceso:cerrarSesion', origen, undefined);
+    assert.ok((await copias('acceso:iniciarSesion', origen, { rol: 'OWNER', contrasena: 'propietario-123' })).ok);
+    const configuradas = await copias('respaldos:configurar', origen, { contrasena: 'copias-humo-2026' });
+    assert.ok(configuradas.ok, 'configurar copias');
+    assert.ok((await copias('respaldos:elegirCarpeta', origen, undefined)).ok);
+    const hecha = await copias('respaldos:crear', origen, undefined);
+    assert.ok(hecha.ok && (hecha.datos as { estado: string }).estado === 'OK', 'copia en el pendrive');
+    elegido = path.join(pendrive, (hecha.datos as { archivo: string }).archivo);
+    assert.ok(!fs.readFileSync(elegido).includes(Buffer.from('Queso cremoso')), 'la copia está cifrada');
+    assert.ok((await copias('categorias:crear', origen, { nombre: 'Después de la copia' })).ok);
+    assert.ok((await copias('respaldos:elegirArchivo', origen, undefined)).ok);
+    const clave = (configuradas.datos as { claveRecuperacion: string }).claveRecuperacion;
+    const restaurada = await copias('respaldos:restaurar', origen, { credencial: clave });
+    assert.ok(restaurada.ok && reinicios === 1, 'restauración lista con la clave de recuperación');
+    db.close();
+    assert.ok(aplicarRestauracionPendiente(ruta, path.join(carpeta, 'respaldos')) !== null);
+    db = abrirBase(ruta);
+    await migrar(db, MIGRACIONES);
+    assert.strictEqual(comprobarIntegridad(db, true), 'ok');
+    assert.strictEqual(db.prepare<[], { n: number }>('SELECT count(*) AS n FROM categorias').get()?.n, 0);
+    assert.strictEqual(db.prepare<[], { nombre: string }>('SELECT nombre FROM productos').get()?.nombre, 'Queso cremoso');
+    servicio = new ServicioSistema(db, entorno);
+    servicio.registrarArranque();
 
     const sqlite = servicio.info().versiones.sqlite;
     servicio.marcarCierreLimpio();

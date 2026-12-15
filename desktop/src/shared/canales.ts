@@ -46,6 +46,16 @@ export const CANALES = [
   'devoluciones:marcarEntregado',
   'devoluciones:listar',
   'reportes:periodo',
+  'respaldos:estado',
+  'respaldos:configurar',
+  'respaldos:elegirCarpeta',
+  'respaldos:ajustar',
+  'respaldos:crear',
+  'respaldos:cambiarContrasena',
+  'respaldos:nuevaClave',
+  'respaldos:elegirArchivo',
+  'respaldos:restaurar',
+  'sistema:disco',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

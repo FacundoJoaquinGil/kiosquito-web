@@ -3,12 +3,14 @@
  *
  * Orden de arranque:
  *   1. Instancia única (dos instancias escribiendo la misma base es inaceptable).
- *   2. Base de datos: abrir, migrar (con copia previa) y detectar cierres inesperados.
+ *   2. Base de datos: aplicar una restauración pendiente, abrir, migrar (con copia previa) y
+ *      detectar cierres inesperados. Si la copia restaurada no abre, vuelve la base anterior.
  *   3. Protocolo app://, canales IPC y ventana.
  * Si la base no se puede abrir de forma segura, se avisa y se cierra sin tocar nada.
  */
 import os from 'os';
 import path from 'path';
+import fs from 'fs';
 import { app, dialog, type BrowserWindow } from 'electron';
 
 import { ErrorDominio } from '../shared/errores';
@@ -16,13 +18,16 @@ import { abrirBase, type Base } from './db/conexion';
 import { MIGRACIONES } from './db/migraciones';
 import { migrar } from './db/migrador';
 import { respaldarAntesDeMigrar } from './db/respaldo-previo';
+import { aplicarRestauracionPendiente, revertirRestauracion, type DatosRestauracion } from './db/restauracion';
 import { crearProcesador } from './ipc/procesador';
 import { registrarCanales } from './ipc/registrar';
-import { crearManejadores } from './modules';
+import { crearModulos } from './modules';
+import { registrarRestauracion } from './modules/respaldos/servicio';
 import { ServicioSistema } from './modules/sistema/servicio';
 import { registrarEsquemaPrivilegiado, registrarProtocolo } from './platform/protocolo';
 import { Registro } from './platform/registro';
-import { crearCarpetas, resolverRutas } from './platform/rutas';
+import { espacioLibre } from './platform/disco';
+import { crearCarpetas, resolverRutas, type Rutas } from './platform/rutas';
 import { varianteActual } from './platform/runtime';
 import { URL_INICIO, esOrigenPropio } from './platform/seguridad';
 import { Sesion } from './sesion';
@@ -73,42 +78,26 @@ async function iniciar(): Promise<void> {
   const registro = new Registro(path.join(rutas.registros, 'kiosquito.log'));
   registro.info('Inicio', { version: __VERSION_APP__, electron: process.versions.electron, variante: varianteActual() });
 
-  let db: Base | undefined;
+  let db: Base;
   let sistema: ServicioSistema;
+  let avisoRestauracion: string | null = null;
   try {
-    db = abrirBase(rutas.base);
-    const base = db;
-    const migracion = await migrar(base, MIGRACIONES, {
-      respaldarAntes: async (version) => {
-        const copia = await respaldarAntesDeMigrar(base, rutas.respaldosInternos, version);
-        registro.info('Copia previa a la migración', { copia });
-      },
-    });
-    if (migracion.aplicadas.length > 0) registro.info('Migraciones aplicadas', migracion);
-
-    sistema = new ServicioSistema(base, {
-      version: __VERSION_APP__,
-      variante: varianteActual(),
-      rutaBase: rutas.base,
-      inicioProceso,
-      versiones: {
-        electron: process.versions.electron ?? '',
-        chrome: process.versions.chrome ?? '',
-        node: process.versions.node,
-      },
-      plataforma: {
-        sistema: os.type(),
-        release: os.release(),
-        arquitectura: process.arch,
-        memoriaTotalMb: Math.round(os.totalmem() / (1024 * 1024)),
-      },
-    });
-    const arranque = sistema.registrarArranque();
-    if (!arranque.cierreAnteriorLimpio) registro.aviso('La sesión anterior no se cerró normalmente; integridad verificada');
+    // Una copia restaurada desde la app queda lista y se aplica acá, antes de abrir la base.
+    const restauracion = aplicarRestauracionPendiente(rutas.base, rutas.respaldosInternos);
+    if (restauracion) registro.info('Restauración aplicada', restauracion);
+    try {
+      ({ db, sistema } = await abrirDatos(rutas, registro, restauracion));
+    } catch (error) {
+      if (!restauracion) throw error;
+      registro.error('La copia restaurada no se pudo abrir; vuelven los datos anteriores', error);
+      revertirRestauracion(rutas.base, rutas.respaldosInternos);
+      ({ db, sistema } = await abrirDatos(rutas, registro, null));
+      avisoRestauracion =
+        'No se pudo abrir la copia restaurada. Kiosquito siguió con los datos que tenía antes, sin cambios. Probá con otra copia o avisá al soporte.';
+    }
   } catch (error) {
     registro.error('No se pudo abrir la base de datos', error);
     registro.cerrar();
-    db?.close();
     dialog.showErrorBox('Kiosquito no pudo abrir los datos', mensajeDeArranque(error));
     app.exit(1);
     return;
@@ -118,10 +107,34 @@ async function iniciar(): Promise<void> {
   registrarProtocolo(rutas.renderer);
 
   const sesion = new Sesion();
-  const manejadores = crearManejadores(db, sistema, sesion);
+  const { manejadores, respaldos } = crearModulos(db, sistema, sesion, {
+    respaldos: {
+      rutas: { base: rutas.base, internas: rutas.respaldosInternos, copias: rutas.copias },
+      versionApp: __VERSION_APP__,
+      espacioLibre,
+      elegirCarpeta: () => elegirCarpeta(),
+      elegirArchivo: () => elegirArchivo(),
+      reiniciar: () => {
+        // Se deja un momento para que la interfaz muestre que va a reiniciarse.
+        setTimeout(() => {
+          if (!(enDesarrollo && process.env.KIOSQUITO_SIN_REINICIO)) app.relaunch();
+          app.quit();
+        }, 1500);
+      },
+      registrar: (mensaje, datos) => registro.info(mensaje, datos),
+    },
+  });
+  respaldos.alIniciar();
+  void respaldos.disco(true);
+  // Copia diaria, copias pendientes y espacio en disco: un minuto después de abrir y cada 5 minutos.
+  const tarea = () => void respaldos.tarea().catch((error) => registro.error('Tarea de copias', error));
+  setTimeout(tarea, 60_000).unref();
+  setInterval(tarea, 5 * 60_000).unref();
+
   registrarCanales(
     crearProcesador({
       manejadores,
+      bloqueo: (canal) => respaldos.bloqueo(canal),
       rolActual: () => sesion.rol(),
       remitenteValido: (remitente) =>
         ventana !== null && remitente.id === ventana.webContents.id && esOrigenPropio(remitente.url, urlDesarrollo),
@@ -141,6 +154,12 @@ async function iniciar(): Promise<void> {
   ventana.on('closed', () => {
     ventana = null;
   });
+  if (avisoRestauracion) {
+    const aviso = avisoRestauracion;
+    ventana.once('ready-to-show', () => {
+      if (ventana) void dialog.showMessageBox(ventana, { type: 'warning', title: 'Restauración', message: aviso });
+    });
+  }
 
   app.on('window-all-closed', () => app.quit());
 
@@ -156,6 +175,86 @@ async function iniciar(): Promise<void> {
       registro.cerrar();
     }
   });
+}
+
+async function abrirDatos(
+  rutas: Rutas,
+  registro: Registro,
+  restauracion: DatosRestauracion | null,
+): Promise<{ db: Base; sistema: ServicioSistema }> {
+  let db: Base | undefined;
+  try {
+    db = abrirBase(rutas.base);
+    const base = db;
+    const migracion = await migrar(base, MIGRACIONES, {
+      respaldarAntes: async (version) => {
+        const copia = await respaldarAntesDeMigrar(base, rutas.respaldosInternos, version);
+        registro.info('Copia previa a la migración', { copia });
+      },
+    });
+    if (migracion.aplicadas.length > 0) registro.info('Migraciones aplicadas', migracion);
+    if (restauracion) registrarRestauracion(base, restauracion);
+
+    const sistema = new ServicioSistema(base, {
+      version: __VERSION_APP__,
+      variante: varianteActual(),
+      rutaBase: rutas.base,
+      inicioProceso,
+      versiones: {
+        electron: process.versions.electron ?? '',
+        chrome: process.versions.chrome ?? '',
+        node: process.versions.node,
+      },
+      plataforma: {
+        sistema: os.type(),
+        release: os.release(),
+        arquitectura: process.arch,
+        memoriaTotalMb: Math.round(os.totalmem() / (1024 * 1024)),
+      },
+    });
+    const arranque = sistema.registrarArranque();
+    if (!arranque.cierreAnteriorLimpio) registro.aviso('La sesión anterior no se cerró normalmente; integridad verificada');
+    return { db: base, sistema };
+  } catch (error) {
+    db?.close();
+    throw error;
+  }
+}
+
+/**
+ * Carpeta para las copias (pendrive, disco externo). En desarrollo, las pruebas de punta a
+ * punta la fijan con KIOSQUITO_E2E_CARPETA porque no pueden manejar el diálogo de Windows.
+ */
+async function elegirCarpeta(): Promise<string | null> {
+  if (enDesarrollo && process.env.KIOSQUITO_E2E_CARPETA) return process.env.KIOSQUITO_E2E_CARPETA;
+  if (!ventana) return null;
+  const respuesta = await dialog.showOpenDialog(ventana, {
+    title: 'Elegí dónde guardar las copias de seguridad',
+    buttonLabel: 'Guardar las copias acá',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  return respuesta.canceled ? null : (respuesta.filePaths[0] ?? null);
+}
+
+/** Archivo de copia a restaurar. En desarrollo, KIOSQUITO_E2E_ARCHIVO es una carpeta: se usa su copia más reciente. */
+async function elegirArchivo(): Promise<string | null> {
+  const prueba = enDesarrollo ? process.env.KIOSQUITO_E2E_ARCHIVO : undefined;
+  if (prueba) {
+    const copias = fs
+      .readdirSync(prueba)
+      .filter((nombre) => nombre.endsWith('.kqb'))
+      .map((nombre) => path.join(prueba, nombre))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    return copias[0] ?? null;
+  }
+  if (!ventana) return null;
+  const respuesta = await dialog.showOpenDialog(ventana, {
+    title: 'Elegí la copia de seguridad a restaurar',
+    buttonLabel: 'Usar esta copia',
+    properties: ['openFile'],
+    filters: [{ name: 'Copias de Kiosquito', extensions: ['kqb'] }],
+  });
+  return respuesta.canceled ? null : (respuesta.filePaths[0] ?? null);
 }
 
 function mensajeDeArranque(error: unknown): string {

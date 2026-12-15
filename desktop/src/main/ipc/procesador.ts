@@ -6,6 +6,7 @@
  *   2. El remitente es la ventana principal y su contenido viene del origen propio.
  *   3. La sesión tiene un rol habilitado para el canal.
  *   4. La entrada cumple el esquema Zod del contrato.
+ *   5. No hay un bloqueo general (disco casi lleno, restauración en curso) para ese canal.
  * Recién entonces se llama al servicio. Todo error se devuelve como código; nada se filtra.
  */
 import type { Canal } from '../../shared/canales';
@@ -35,6 +36,8 @@ export interface DependenciasProcesador {
   remitenteValido: (remitente: Remitente) => boolean;
   rolActual: () => Rol | null;
   registrarError: (mensaje: string, datos?: unknown) => void;
+  /** Rechaza el canal con un error si hay un bloqueo general (por ejemplo, disco casi lleno). */
+  bloqueo?: (canal: Canal) => ErrorDominio | null;
 }
 
 const MENSAJE_INTERNO = 'Ocurrió un error inesperado. Probá de nuevo; si se repite, avisá al soporte.';
@@ -68,12 +71,21 @@ export function crearProcesador(dependencias: DependenciasProcesador) {
     const validacion = contrato.entrada.safeParse(entrada);
     if (!validacion.success) return fallo('ENTRADA_INVALIDA', 'Los datos enviados no son válidos.');
 
+    const bloqueo = dependencias.bloqueo?.(canal);
+    if (bloqueo) return fallo(bloqueo.codigo, bloqueo.message);
+
     try {
       const manejador = dependencias.manejadores[canal] as (e: unknown, c: ContextoLlamada) => unknown;
       const datos = await manejador(validacion.data, { rol });
       return { ok: true, datos };
     } catch (error) {
       if (error instanceof ErrorDominio) return fallo(error.codigo, error.message);
+      // SQLite revierte la transacción entera si se queda sin disco: no quedó nada a medias.
+      const codigo = (error as { code?: unknown } | null)?.code;
+      if (codigo === 'SQLITE_FULL' || codigo === 'ENOSPC') {
+        dependencias.registrarError(`Disco lleno en ${canal}`, error);
+        return fallo('DISCO_LLENO', 'El disco se quedó sin espacio y la operación no se guardó. Liberá espacio y volvé a intentar.');
+      }
       dependencias.registrarError(`Error no controlado en ${canal}`, error);
       return fallo('ERROR_INTERNO', MENSAJE_INTERNO);
     }

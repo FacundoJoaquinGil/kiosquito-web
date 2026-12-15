@@ -306,3 +306,67 @@ export interface EstadisticasPeriodo {
   };
   devolucionesEmpleadoCentavos: number;
 }
+
+/* ------------------------------------------------------------------ */
+/* Copias de seguridad y disco                                         */
+/* ------------------------------------------------------------------ */
+
+export const TIPOS_RESPALDO = ['MANUAL', 'AUTOMATICO', 'PREVIO_RESTAURACION'] as const;
+export type TipoRespaldo = (typeof TIPOS_RESPALDO)[number];
+
+/**
+ * - OK: copia comprobada en su carpeta definitiva.
+ * - PENDIENTE: guardada en esta PC porque la carpeta elegida (pendrive) no estaba; se pasa sola al conectarla.
+ * - ERROR: no se pudo hacer (el detalle dice por qué).
+ * - ROTADO: copia automática vieja que se reemplazó por una más nueva (queda en el historial).
+ */
+export type EstadoRespaldo = 'EN_CURSO' | 'OK' | 'PENDIENTE' | 'ERROR' | 'ROTADO';
+
+export interface RespaldoRegistrado {
+  id: number;
+  tipo: TipoRespaldo;
+  iniciadoEn: string;
+  estado: EstadoRespaldo;
+  /** Nombre del archivo (sin carpeta). */
+  archivo: string | null;
+  /** Carpeta donde está ahora. */
+  carpeta: string | null;
+  tamanoBytes: number | null;
+  error: string | null;
+}
+
+/** OK: sobra espacio. BAJO: conviene liberar. CRITICO: no se registran operaciones nuevas. */
+export type NivelDisco = 'OK' | 'BAJO' | 'CRITICO' | 'DESCONOCIDO';
+
+export interface EstadoDisco {
+  nivel: NivelDisco;
+  libreBytes: number | null;
+  baseBytes: number;
+}
+
+export interface EstadoRespaldos {
+  configurado: boolean;
+  /** Carpeta elegida por el propietario (pendrive, disco externo, carpeta sincronizada) o null. */
+  carpeta: string | null;
+  carpetaDisponible: boolean;
+  /** Dónde quedan las copias si no hay carpeta elegida o no está conectada. */
+  carpetaInterna: string;
+  automatico: boolean;
+  enCurso: boolean;
+  ultimaCorrecta: string | null;
+  pendientes: number;
+  ultimas: RespaldoRegistrado[];
+  restauracion: { fecha: string; copiaCreada: string; archivo: string } | null;
+  disco: EstadoDisco;
+}
+
+/** Lo que se muestra de una copia antes de pedir la contraseña. */
+export interface InfoCopia {
+  archivo: string;
+  creada: string;
+  tipo: TipoRespaldo;
+  comercio: string | null;
+  versionApp: string;
+  versionEsquema: number;
+  tamanoBytes: number;
+}

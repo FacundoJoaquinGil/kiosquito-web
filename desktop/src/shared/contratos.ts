@@ -15,6 +15,10 @@ import type {
   Devolucion,
   DevolucionListada,
   EstadisticasPeriodo,
+  EstadoDisco,
+  EstadoRespaldos,
+  InfoCopia,
+  RespaldoRegistrado,
 } from './modelos';
 import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
@@ -355,6 +359,32 @@ export const esquemaPeriodo = z
 /* Tipos de salida                                                     */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Copias de seguridad                                                 */
+/* ------------------------------------------------------------------ */
+
+/** La contraseña de las copias protege archivos que pueden salir de la PC: más larga que la de ingreso. */
+export const MINIMO_CONTRASENA_COPIAS = 10;
+
+const contrasenaCopias = z
+  .string()
+  .min(MINIMO_CONTRASENA_COPIAS, `Debe tener al menos ${MINIMO_CONTRASENA_COPIAS} caracteres`)
+  .max(MAXIMO_CONTRASENA);
+/** Contraseña de las copias o clave de recuperación: el servicio reconoce cuál es. */
+const credencialCopias = z.string().min(1, 'Escribí la contraseña de las copias o la clave de recuperación').max(200);
+
+export const esquemaConfigurarRespaldos = z.object({ contrasena: contrasenaCopias });
+export const esquemaAjustesRespaldos = z
+  .object({ automatico: z.boolean().optional(), quitarCarpeta: z.literal(true).optional() })
+  .refine((d) => d.automatico !== undefined || d.quitarCarpeta !== undefined, 'Sin cambios');
+export const esquemaCambioContrasenaCopias = z.object({ credencial: credencialCopias, nueva: contrasenaCopias });
+export const esquemaNuevaClaveCopias = z.object({ contrasena: credencialCopias });
+export const esquemaRestaurar = z.object({ credencial: credencialCopias });
+
+export interface ClaveRecuperacionCopias {
+  claveRecuperacion: string;
+}
+
 export interface InfoSistema {
   version: string;
   variante: 'moderno' | 'clasico';
@@ -419,6 +449,16 @@ export interface MapaApi {
   'devoluciones:marcarEntregado': { entrada: { devolucionId: number }; salida: Venta };
   'devoluciones:listar': { entrada: z.input<typeof esquemaListadoDevoluciones>; salida: PaginaDevoluciones };
   'reportes:periodo': { entrada: z.input<typeof esquemaPeriodo>; salida: EstadisticasPeriodo };
+  'respaldos:estado': { entrada: void; salida: EstadoRespaldos };
+  'respaldos:configurar': { entrada: z.input<typeof esquemaConfigurarRespaldos>; salida: ClaveRecuperacionCopias };
+  'respaldos:elegirCarpeta': { entrada: void; salida: EstadoRespaldos | null };
+  'respaldos:ajustar': { entrada: z.input<typeof esquemaAjustesRespaldos>; salida: EstadoRespaldos };
+  'respaldos:crear': { entrada: void; salida: RespaldoRegistrado };
+  'respaldos:cambiarContrasena': { entrada: z.input<typeof esquemaCambioContrasenaCopias>; salida: null };
+  'respaldos:nuevaClave': { entrada: z.input<typeof esquemaNuevaClaveCopias>; salida: ClaveRecuperacionCopias };
+  'respaldos:elegirArchivo': { entrada: void; salida: InfoCopia | null };
+  'respaldos:restaurar': { entrada: z.input<typeof esquemaRestaurar>; salida: { reinicio: true } };
+  'sistema:disco': { entrada: void; salida: EstadoDisco };
 }
 
 /* ------------------------------------------------------------------ */
@@ -484,7 +524,56 @@ export const CONTRATOS = {
   'devoluciones:listar': { entrada: esquemaListadoDevoluciones, acceso: SOLO_PROPIETARIO },
   // Estadísticas: solo el propietario (matriz de permisos aprobada).
   'reportes:periodo': { entrada: esquemaPeriodo, acceso: SOLO_PROPIETARIO },
+  // Copias de seguridad: solo el propietario (matriz de permisos aprobada).
+  'respaldos:estado': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  'respaldos:configurar': { entrada: esquemaConfigurarRespaldos, acceso: SOLO_PROPIETARIO },
+  'respaldos:elegirCarpeta': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  'respaldos:ajustar': { entrada: esquemaAjustesRespaldos, acceso: SOLO_PROPIETARIO },
+  'respaldos:crear': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  'respaldos:cambiarContrasena': { entrada: esquemaCambioContrasenaCopias, acceso: SOLO_PROPIETARIO },
+  'respaldos:nuevaClave': { entrada: esquemaNuevaClaveCopias, acceso: SOLO_PROPIETARIO },
+  // Restaurar: el propietario, o cualquiera en una instalación todavía sin configurar (asistente
+  // inicial). Por eso el canal es público y la regla la controla el servicio.
+  'respaldos:elegirArchivo': { entrada: sinEntrada, acceso: 'publico' },
+  'respaldos:restaurar': { entrada: esquemaRestaurar, acceso: 'publico' },
+  // Espacio en disco: ambos roles ven el aviso.
+  'sistema:disco': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
 } as const satisfies { [C in Canal]: Contrato };
+
+/**
+ * Canales que siguen disponibles con el disco casi lleno: consultas, ingreso al programa y
+ * copias de seguridad (sacar una copia a un pendrive es justamente lo que conviene hacer).
+ * Todo canal que no esté acá se considera de escritura y se rechaza en ese caso, así un canal
+ * nuevo queda protegido por omisión.
+ */
+export const PERMITIDOS_SIN_ESPACIO: ReadonlySet<Canal> = new Set<Canal>([
+  'sistema:info',
+  'sistema:disco',
+  'comercio:estado',
+  'comercio:obtener',
+  'acceso:perfil',
+  'acceso:iniciarSesion',
+  'acceso:cerrarSesion',
+  'categorias:listar',
+  'productos:listar',
+  'stock:movimientos',
+  'caja:estado',
+  'caja:movimientos',
+  'caja:historial',
+  'caja:movimientosDelDia',
+  'ventas:listar',
+  'ventas:obtener',
+  'ventas:resumenDelDia',
+  'registro:delDia',
+  'devoluciones:listar',
+  'reportes:periodo',
+  'respaldos:estado',
+  'respaldos:elegirCarpeta',
+  'respaldos:ajustar',
+  'respaldos:crear',
+  'respaldos:elegirArchivo',
+  'respaldos:restaurar',
+]);
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */
 export type EntradaValidada<C extends Canal> = z.output<(typeof CONTRATOS)[C]['entrada']>;

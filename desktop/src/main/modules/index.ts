@@ -2,7 +2,11 @@
  * Arma los servicios de negocio y sus manejadores IPC sobre una base abierta.
  * Lo usan el proceso principal y las pruebas, así ambos ejercitan exactamente el mismo cableado.
  */
+import path from 'path';
+
 import type { Base } from '../db/conexion';
+import { MIGRACIONES } from '../db/migraciones';
+import { espacioLibre } from '../platform/disco';
 import type { Manejadores } from '../ipc/procesador';
 import type { Sesion } from '../sesion';
 import { manejadoresAcceso } from './acceso/canales';
@@ -20,6 +24,8 @@ import { manejadoresProductos } from './productos/canales';
 import { RepositorioProductos } from './productos/repositorio';
 import { ServicioProductos } from './productos/servicio';
 import { manejadoresReportes } from './reportes/canales';
+import { manejadoresRespaldos } from './respaldos/canales';
+import { ServicioRespaldos, type OpcionesRespaldos } from './respaldos/servicio';
 import { RepositorioReportes } from './reportes/repositorio';
 import { ServicioReportes } from './reportes/servicio';
 import { manejadoresSistema } from './sistema/canales';
@@ -37,14 +43,20 @@ export interface OpcionesModulos {
   fecha?: () => Date;
   /** Solo pruebas: simula un corte a mitad de la transacción de venta. */
   alTerminarPasoVenta?: (paso: PasoVenta) => void;
+  /**
+   * Copias de seguridad: rutas, diálogos y reinicio. Si falta algo, las pruebas usan carpetas
+   * junto a la base, sin diálogos y sin reinicio.
+   */
+  respaldos?: Partial<OpcionesRespaldos>;
 }
 
-export function crearManejadores(
-  base: Base,
-  sistema: ServicioSistema,
-  sesion: Sesion,
-  opciones: OpcionesModulos = {},
-): Manejadores {
+export interface Modulos {
+  manejadores: Manejadores;
+  respaldos: ServicioRespaldos;
+}
+
+/** Arma los servicios y devuelve también el de copias, que el proceso principal usa en segundo plano. */
+export function crearModulos(base: Base, sistema: ServicioSistema, sesion: Sesion, opciones: OpcionesModulos = {}): Modulos {
   const repositorioComercio = new RepositorioComercio(base);
   const limite = new LimiteIntentos(opciones.ahora);
   const repositorioProductos = new RepositorioProductos(base);
@@ -54,15 +66,50 @@ export function crearManejadores(
     ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
     ...(opciones.alTerminarPasoVenta ? { alTerminarPaso: opciones.alTerminarPasoVenta } : {}),
   });
-  return {
+  const carpetaBase = path.dirname(base.name);
+  const respaldos = new ServicioRespaldos(base, repositorioComercio, {
+    rutas: {
+      base: base.name,
+      internas: path.join(carpetaBase, 'respaldos-internos'),
+      copias: path.join(carpetaBase, 'copias'),
+    },
+    versionApp: '0.0.0',
+    versionEsquema: MIGRACIONES.length,
+    espacioLibre,
+    elegirCarpeta: async () => null,
+    elegirArchivo: async () => null,
+    reiniciar: () => undefined,
+    limite,
+    ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
+    ...opciones.respaldos,
+  });
+  const manejadoresDeCaja = manejadoresCaja(caja);
+  const manejadores: Manejadores = {
     ...manejadoresSistema(sistema),
     ...manejadoresComercio(new ServicioComercio(repositorioComercio, sesion)),
     ...manejadoresAcceso(new ServicioAcceso(repositorioComercio, sesion, limite)),
     ...manejadoresProductos(new ServicioProductos(repositorioProductos)),
     ...manejadoresStock(new ServicioStock(repositorioProductos)),
-    ...manejadoresCaja(caja),
+    ...manejadoresDeCaja,
+    // Al cerrar la caja (fin del día) se hace la copia automática, sin demorar la respuesta.
+    'caja:cerrar': (entrada, contexto) => {
+      const sesionCerrada = manejadoresDeCaja['caja:cerrar'](entrada, contexto);
+      respaldos.alCerrarCaja();
+      return sesionCerrada;
+    },
     ...manejadoresVentas(ventas),
     ...manejadoresDevoluciones(new ServicioDevoluciones(repositorioVentas, ventas, repositorioProductos, caja, opciones.fecha)),
     ...manejadoresReportes(new ServicioReportes(new RepositorioReportes(base))),
+    ...manejadoresRespaldos(respaldos),
   };
+  return { manejadores, respaldos };
+}
+
+export function crearManejadores(
+  base: Base,
+  sistema: ServicioSistema,
+  sesion: Sesion,
+  opciones: OpcionesModulos = {},
+): Manejadores {
+  return crearModulos(base, sistema, sesion, opciones).manejadores;
 }
