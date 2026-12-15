@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #333; background: #f8fafc; }
+h1 { font-size: 20px; margin: 0 0 8px; }
+h2 { font-size: 16px; margin: 0; width: 100%; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
+input, select { padding: 8px 10px; border: 1px solid #d5dde5; border-radius: 8px; font: inherit; font-weight: 400; }
+button { padding: 8px 14px; border: 0; border-radius: 8px; background: #fa7317; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.secundario, nav button { background: transparent; color: #333; border: 1px solid #d5dde5; }
+nav button.activa { background: #fef0e7; border-color: #fa7317; color: #8a3b06; }
+button.chico { padding: 4px 10px; font-size: 13px; }
+.ingreso { display: grid; place-items: center; min-height: 100vh; }
+.tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; width: 360px; }
+.panel { padding: 0 24px 24px; }
+.barra { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 18px; }
+.barra nav { display: flex; gap: 8px; flex: 1; }
+.fila { width: auto; flex-direction: row; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+.fila label { flex: 1 1 180px; }
+.fila .ancho { flex-basis: 100%; }
+.destacada { width: auto; background: #e8f7ee; border-color: #b7e4c7; margin-bottom: 14px; }
+.clave { font: 600 22px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.04em; margin: 0; user-select: all; }
+.buscador input { width: 100%; margin-bottom: 10px; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid #edf2f7; text-align: left; vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; color: #5e6e78; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
+.ok { color: #166534; }
+.baja { color: #b42318; }
+.error { color: #b42318; margin: 0; min-height: 1em; }
+.ayuda { color: #5e6e78; }

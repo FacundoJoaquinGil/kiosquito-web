@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kiosquito · Licencias</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script src="panel.js" defer></script>
+  </head>
+  <body>
+    <main id="ingreso" class="ingreso">
+      <form id="form-ingreso" class="tarjeta">
+        <h1>Licencias de Kiosquito</h1>
+        <label>Usuario <input name="usuario" autocomplete="username" required /></label>
+        <label>Contraseña <input name="contrasena" type="password" autocomplete="current-password" required /></label>
+        <p class="error" id="error-ingreso" role="alert"></p>
+        <button type="submit">Ingresar</button>
+      </form>
+    </main>
+
+    <div id="panel" class="panel" hidden>
+      <header class="barra">
+        <strong>Kiosquito · Licencias</strong>
+        <nav>
+          <button type="button" data-seccion="licencias" class="activa">Licencias</button>
+          <button type="button" data-seccion="pruebas">Pruebas</button>
+          <button type="button" data-seccion="eventos">Registro</button>
+        </nav>
+        <button type="button" id="salir" class="secundario">Salir</button>
+      </header>
+
+      <section id="seccion-licencias">
+        <form id="form-emitir" class="tarjeta fila">
+          <h2>Nueva licencia</h2>
+          <label>Email del cliente <input name="email" type="email" required /></label>
+          <label>Nombre o comercio <input name="nombre" /></label>
+          <label>CUIT <input name="cuit" /></label>
+          <label>Edición
+            <select name="edicion"><option value="MVP">MVP</option><option value="PREMIUM">Premium</option></select>
+          </label>
+          <label class="ancho">Nota (por ejemplo, comprobante de pago) <input name="nota" /></label>
+          <button type="submit">Emitir licencia</button>
+          <p class="error" id="error-emitir" role="alert"></p>
+        </form>
+        <div id="clave-emitida" class="tarjeta destacada" hidden>
+          <p>Clave para <strong id="clave-email"></strong> (<span id="clave-tipo"></span>). Se muestra solo ahora: copiala y enviásela al cliente.</p>
+          <p class="clave" id="clave-valor"></p>
+        </div>
+        <div class="buscador"><input id="buscar-licencias" placeholder="Buscar por email, nombre, CUIT o últimos 5 caracteres de la clave" /></div>
+        <table>
+          <thead><tr><th>Cliente</th><th>Tipo</th><th>Edición</th><th>Clave</th><th>Estado</th><th>Última revisión</th><th></th></tr></thead>
+          <tbody id="tabla-licencias"></tbody>
+        </table>
+      </section>
+
+      <section id="seccion-pruebas" hidden>
+        <div class="buscador"><input id="buscar-pruebas" placeholder="Buscar por email" /></div>
+        <p class="ayuda">Cada PC tiene una sola prueba de 7 días. Podés extenderla 7 días más, una sola vez.</p>
+        <table>
+          <thead><tr><th>Email</th><th>Inicio</th><th>Vence</th><th>Estado</th><th>Última revisión</th><th></th></tr></thead>
+          <tbody id="tabla-pruebas"></tbody>
+        </table>
+      </section>
+
+      <section id="seccion-eventos" hidden>
+        <table>
+          <thead><tr><th>Fecha</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead>
+          <tbody id="tabla-eventos"></tbody>
+        </table>
+      </section>
+      <p class="error" id="error-general" role="alert"></p>
+    </div>
+  </body>
+</html>
