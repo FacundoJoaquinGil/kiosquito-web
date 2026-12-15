@@ -24,6 +24,9 @@ import { manejadoresProductos } from './productos/canales';
 import { RepositorioProductos } from './productos/repositorio';
 import { ServicioProductos } from './productos/servicio';
 import { manejadoresReportes } from './reportes/canales';
+import { Verificador } from './licencia/documento';
+import { manejadoresLicencia } from './licencia/canales';
+import { ServicioLicencia, type OpcionesLicencia } from './licencia/servicio';
 import { manejadoresRespaldos } from './respaldos/canales';
 import { ServicioRespaldos, type OpcionesRespaldos } from './respaldos/servicio';
 import { RepositorioReportes } from './reportes/repositorio';
@@ -48,11 +51,14 @@ export interface OpcionesModulos {
    * junto a la base, sin diálogos y sin reinicio.
    */
   respaldos?: Partial<OpcionesRespaldos>;
+  /** Licencia: archivo, claves, huella y transporte. Por defecto (pruebas), sin servidor ni claves. */
+  licencia?: Partial<OpcionesLicencia>;
 }
 
 export interface Modulos {
   manejadores: Manejadores;
   respaldos: ServicioRespaldos;
+  licencia: ServicioLicencia;
 }
 
 /** Arma los servicios y devuelve también el de copias, que el proceso principal usa en segundo plano. */
@@ -83,6 +89,15 @@ export function crearModulos(base: Base, sistema: ServicioSistema, sesion: Sesio
     ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
     ...opciones.respaldos,
   });
+  const licencia = new ServicioLicencia(repositorioComercio, {
+    archivo: path.join(carpetaBase, 'licencia.json'),
+    verificador: new Verificador([]),
+    huella: async () => null,
+    transporte: null,
+    app: { version: '0.0.0', variante: 'moderno' },
+    ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
+    ...opciones.licencia,
+  });
   const manejadoresDeCaja = manejadoresCaja(caja);
   const manejadores: Manejadores = {
     ...manejadoresSistema(sistema),
@@ -101,8 +116,9 @@ export function crearModulos(base: Base, sistema: ServicioSistema, sesion: Sesio
     ...manejadoresDevoluciones(new ServicioDevoluciones(repositorioVentas, ventas, repositorioProductos, caja, opciones.fecha)),
     ...manejadoresReportes(new ServicioReportes(new RepositorioReportes(base))),
     ...manejadoresRespaldos(respaldos),
+    ...manejadoresLicencia(licencia),
   };
-  return { manejadores, respaldos };
+  return { manejadores, respaldos, licencia };
 }
 
 export function crearManejadores(

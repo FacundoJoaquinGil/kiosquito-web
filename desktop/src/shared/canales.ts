@@ -56,6 +56,10 @@ export const CANALES = [
   'respaldos:elegirArchivo',
   'respaldos:restaurar',
   'sistema:disco',
+  'licencia:estado',
+  'licencia:activar',
+  'licencia:probar',
+  'licencia:revisar',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

@@ -120,6 +120,10 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'respaldos:elegirArchivo': undefined,
   'respaldos:restaurar': { credencial: 'copias-seguras-2026' },
   'sistema:disco': undefined,
+  'licencia:estado': undefined,
+  'licencia:activar': { clave: 'KQ-AAAAA-AAAAA-AAAAA-AAAAA' },
+  'licencia:probar': { email: 'empleado@kiosco.com' },
+  'licencia:revisar': undefined,
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -327,6 +331,7 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
         'respaldos:crear',
         'respaldos:cambiarContrasena',
         'respaldos:nuevaClave',
+        'licencia:revisar',
       ]),
     );
     // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.
@@ -358,7 +363,7 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
   });
 
   // Restaurar es público por el asistente inicial, pero con el comercio configurado solo lo hace el propietario.
-  it.each(['respaldos:elegirArchivo', 'respaldos:restaurar'] as const)('%s responde NO_AUTORIZADO al empleado', async (canal) => {
+  it.each(['respaldos:elegirArchivo', 'respaldos:restaurar', 'licencia:activar', 'licencia:probar'] as const)('%s responde NO_AUTORIZADO al empleado', async (canal) => {
     expect(await llamar(canal, ENTRADAS_VALIDAS[canal])).toMatchObject({ ok: false, error: { codigo: 'NO_AUTORIZADO' } });
     await datos('acceso:cerrarSesion');
     expect(await llamar(canal, ENTRADAS_VALIDAS[canal])).toMatchObject({ ok: false, error: { codigo: 'NO_AUTORIZADO' } });

@@ -22,11 +22,14 @@ import { aplicarRestauracionPendiente, revertirRestauracion, type DatosRestaurac
 import { crearProcesador } from './ipc/procesador';
 import { registrarCanales } from './ipc/registrar';
 import { crearModulos } from './modules';
+import { CLAVE_DESARROLLO, Verificador, clavesDesdeTexto } from './modules/licencia/documento';
 import { registrarRestauracion } from './modules/respaldos/servicio';
 import { ServicioSistema } from './modules/sistema/servicio';
 import { registrarEsquemaPrivilegiado, registrarProtocolo } from './platform/protocolo';
 import { Registro } from './platform/registro';
 import { espacioLibre } from './platform/disco';
+import { huellaSimulada, obtenerHuella } from './platform/huella';
+import { transporteElectron } from './platform/http';
 import { crearCarpetas, resolverRutas, type Rutas } from './platform/rutas';
 import { varianteActual } from './platform/runtime';
 import { URL_INICIO, esOrigenPropio } from './platform/seguridad';
@@ -107,7 +110,20 @@ async function iniciar(): Promise<void> {
   registrarProtocolo(rutas.renderer);
 
   const sesion = new Sesion();
-  const { manejadores, respaldos } = crearModulos(db, sistema, sesion, {
+  // Los instaladores confían solo en las claves inyectadas al compilar; sin empaquetar (desarrollo y
+  // pruebas de punta a punta) se agrega la clave de desarrollo y se puede cambiar el servidor.
+  const urlLicencias = (enDesarrollo && process.env.KIOSQUITO_URL_LICENCIAS) || __URL_LICENCIAS__;
+  const clavesLicencias = [...clavesDesdeTexto(__CLAVES_LICENCIAS__), ...(enDesarrollo ? [CLAVE_DESARROLLO] : [])];
+  const huellaPrueba = enDesarrollo ? process.env.KIOSQUITO_HUELLA : undefined;
+  const { manejadores, respaldos, licencia } = crearModulos(db, sistema, sesion, {
+    licencia: {
+      archivo: rutas.licencia,
+      verificador: new Verificador(clavesLicencias),
+      huella: () => (huellaPrueba ? Promise.resolve(huellaSimulada(huellaPrueba)) : obtenerHuella()),
+      transporte: urlLicencias ? transporteElectron(urlLicencias) : null,
+      app: { version: __VERSION_APP__, variante: varianteActual() },
+      registrar: (mensaje, datos) => registro.info(mensaje, datos),
+    },
     respaldos: {
       rutas: { base: rutas.base, internas: rutas.respaldosInternos, copias: rutas.copias },
       versionApp: __VERSION_APP__,
@@ -124,6 +140,12 @@ async function iniciar(): Promise<void> {
       registrar: (mensaje, datos) => registro.info(mensaje, datos),
     },
   });
+  // Licencia: la huella se lee en segundo plano; hasta tenerla, las operaciones nuevas esperan.
+  void licencia.estado().then((estado) => registro.info('Licencia', { modo: estado.modo }));
+  const revisarLicencia = () => void licencia.revisar(true).then((estado) => registro.info('Licencia revisada', { modo: estado.modo }));
+  setTimeout(revisarLicencia, 2 * 60_000).unref();
+  setInterval(revisarLicencia, 6 * 60 * 60_000).unref();
+
   respaldos.alIniciar();
   void respaldos.disco(true);
   // Copia diaria, copias pendientes y espacio en disco: un minuto después de abrir y cada 5 minutos.
@@ -134,7 +156,7 @@ async function iniciar(): Promise<void> {
   registrarCanales(
     crearProcesador({
       manejadores,
-      bloqueo: (canal) => respaldos.bloqueo(canal),
+      bloqueo: (canal) => respaldos.bloqueo(canal) ?? licencia.bloqueo(canal),
       rolActual: () => sesion.rol(),
       remitenteValido: (remitente) =>
         ventana !== null && remitente.id === ventana.webContents.id && esOrigenPropio(remitente.url, urlDesarrollo),

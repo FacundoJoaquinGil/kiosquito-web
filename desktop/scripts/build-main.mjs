@@ -21,7 +21,13 @@ const comun = {
   format: 'cjs',
   external: ['electron', 'better-sqlite3'],
   loader: { '.sql': 'text' },
-  define: { __VERSION_APP__: JSON.stringify(paquete.version) },
+  define: {
+    __VERSION_APP__: JSON.stringify(paquete.version),
+    // Licencias (etapa 9): dirección del servidor y claves públicas "kid:base64,…" (npm run claves en
+    // licencias/). Sin ellas, el instalador no puede activar licencias: queda en modo consulta.
+    __URL_LICENCIAS__: JSON.stringify(process.env.KIOSQUITO_URL_LICENCIAS ?? ''),
+    __CLAVES_LICENCIAS__: JSON.stringify(process.env.KIOSQUITO_CLAVE_PUBLICA_LICENCIAS ?? ''),
+  },
   minify: produccion,
   sourcemap: !produccion,
   legalComments: 'none',

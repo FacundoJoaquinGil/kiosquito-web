@@ -19,6 +19,7 @@ import type {
   EstadoRespaldos,
   InfoCopia,
   RespaldoRegistrado,
+  EstadoLicencia,
 } from './modelos';
 import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
@@ -381,6 +382,20 @@ export const esquemaCambioContrasenaCopias = z.object({ credencial: credencialCo
 export const esquemaNuevaClaveCopias = z.object({ contrasena: credencialCopias });
 export const esquemaRestaurar = z.object({ credencial: credencialCopias });
 
+/* ------------------------------------------------------------------ */
+/* Licencia                                                            */
+/* ------------------------------------------------------------------ */
+
+export const esquemaActivarLicencia = z.object({ clave: z.string().trim().min(1, 'Escribí la clave de licencia').max(60) });
+export const esquemaProbar = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(200)
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Escribí un email válido'),
+});
+
 export interface ClaveRecuperacionCopias {
   claveRecuperacion: string;
 }
@@ -459,6 +474,10 @@ export interface MapaApi {
   'respaldos:elegirArchivo': { entrada: void; salida: InfoCopia | null };
   'respaldos:restaurar': { entrada: z.input<typeof esquemaRestaurar>; salida: { reinicio: true } };
   'sistema:disco': { entrada: void; salida: EstadoDisco };
+  'licencia:estado': { entrada: void; salida: EstadoLicencia };
+  'licencia:activar': { entrada: z.input<typeof esquemaActivarLicencia>; salida: EstadoLicencia };
+  'licencia:probar': { entrada: z.input<typeof esquemaProbar>; salida: EstadoLicencia };
+  'licencia:revisar': { entrada: void; salida: EstadoLicencia };
 }
 
 /* ------------------------------------------------------------------ */
@@ -538,6 +557,12 @@ export const CONTRATOS = {
   'respaldos:restaurar': { entrada: esquemaRestaurar, acceso: 'publico' },
   // Espacio en disco: ambos roles ven el aviso.
   'sistema:disco': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
+  // Licencia: el estado lo ve cualquiera (pantallas sin sesión). Activar y probar: el propietario,
+  // o cualquiera antes de configurar el comercio (lo controla el servicio).
+  'licencia:estado': { entrada: sinEntrada, acceso: 'publico' },
+  'licencia:activar': { entrada: esquemaActivarLicencia, acceso: 'publico' },
+  'licencia:probar': { entrada: esquemaProbar, acceso: 'publico' },
+  'licencia:revisar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /**

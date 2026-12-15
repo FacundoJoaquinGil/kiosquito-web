@@ -370,3 +370,30 @@ export interface InfoCopia {
   versionEsquema: number;
   tamanoBytes: number;
 }
+
+/* ------------------------------------------------------------------ */
+/* Licencia                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * - ACTIVA: licencia de esta PC. PRUEBA: prueba gratis vigente.
+ * - SIN_LICENCIA, PRUEBA_VENCIDA, BAJA (dada de baja), OTRA_PC (archivo de otra PC) y
+ *   SIN_HUELLA (no se pudo identificar la PC): modo consulta.
+ */
+export type ModoLicencia = 'ACTIVA' | 'PRUEBA' | 'SIN_LICENCIA' | 'PRUEBA_VENCIDA' | 'BAJA' | 'OTRA_PC' | 'SIN_HUELLA';
+
+export interface EstadoLicencia {
+  modo: ModoLicencia;
+  /** false = modo consulta: no se registran operaciones nuevas. */
+  puedeOperar: boolean;
+  edicion: 'MVP' | 'PREMIUM' | null;
+  clase: 'NUEVA' | 'ADICIONAL' | null;
+  /** Email de quien compró la licencia o pidió la prueba. */
+  titular: string | null;
+  venceEn: string | null;
+  diasRestantes: number | null;
+  ultimaRevision: string | null;
+  motivoBaja: string | null;
+  /** false en una compilación sin clave ni dirección del servidor de licencias. */
+  servidorConfigurado: boolean;
+}
