@@ -95,6 +95,10 @@ export class RepositorioVentas {
         `SELECT d.*, v.numero FROM devoluciones d JOIN ventas v ON v.id = d.venta_id
          WHERE d.creado_en >= ? AND d.creado_en < ? ORDER BY d.id DESC`,
       ),
+      devolucionesPagina: db.prepare<[number, string | null, string | null, number], FilaDevolucion & { numero: number }>(
+        `SELECT d.*, v.numero FROM devoluciones d JOIN ventas v ON v.id = d.venta_id
+         WHERE d.id < ? AND (? IS NULL OR d.rol = ?) ORDER BY d.id DESC LIMIT ?`,
+      ),
       itemsDevueltos: db.prepare<[number], FilaItemDevuelto>(
         `SELECT di.item_venta_id, iv.nombre, iv.unidad, di.cantidad, di.importe_centavos, di.repone_stock
          FROM items_devolucion di JOIN items_venta iv ON iv.id = di.item_venta_id
@@ -182,6 +186,12 @@ export class RepositorioVentas {
 
   devolucionesEntre(desde: string, hasta: string): (Devolucion & { numeroVenta: number })[] {
     return this.sql.devolucionesEntre.all(desde, hasta).map((fila) => ({ ...this.aDevolucion(fila), numeroVenta: fila.numero }));
+  }
+
+  devolucionesPagina(antesDe: number, rol: Rol | null, limite: number): (Devolucion & { numeroVenta: number })[] {
+    return this.sql.devolucionesPagina
+      .all(antesDe, rol, rol, limite)
+      .map((fila) => ({ ...this.aDevolucion(fila), numeroVenta: fila.numero }));
   }
 
   devolucionesTotalesEntre(desde: string, hasta: string): { metodo_pago: MetodoPago; total: number }[] {

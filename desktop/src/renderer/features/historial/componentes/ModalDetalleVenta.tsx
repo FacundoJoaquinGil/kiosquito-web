@@ -1,13 +1,14 @@
 /**
  * Detalle de una venta: ítems con el precio con que se vendieron, pago, vuelto, y sus
- * cancelaciones o devoluciones. El propietario puede cancelarla, registrar devoluciones
- * y marcar reintegros pendientes como entregados.
+ * cancelaciones o devoluciones. Se puede cancelarla, registrar devoluciones y marcar
+ * reintegros pendientes como entregados: el propietario en cualquier venta; el empleado,
+ * solo en ventas de la caja abierta (el proceso principal vuelve a controlarlo).
  */
 import { useState } from 'react';
 
 import { cantidadDevolvible } from '../../../../shared/devoluciones';
 import { formatearCantidad, formatearDinero } from '../../../../shared/dinero';
-import { NOMBRE_ESTADO_VENTA, NOMBRE_METODO_PAGO, type Venta } from '../../../../shared/modelos';
+import { NOMBRE_ESTADO_VENTA, NOMBRE_METODO_PAGO, type SesionCaja, type Venta } from '../../../../shared/modelos';
 import { llamar, mensajeDeError } from '../../../api/llamar';
 import { useDatos } from '../../../api/useDatos';
 import { esPropietario, useSesion } from '../../../app/sesion/contexto';
@@ -31,6 +32,7 @@ export default function ModalDetalleVenta({ ventaId, alCerrar, alCambiar }: Prop
     () => llamar(window.kiosquito.ventas.obtener({ id: ventaId })),
     null,
   );
+  const caja = useDatos<{ sesion: SesionCaja | null }>(() => llamar(window.kiosquito.caja.estado()), { sesion: null });
   const [accion, setAccion] = useState<'CANCELACION' | 'DEVOLUCION' | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
 
@@ -51,8 +53,10 @@ export default function ModalDetalleVenta({ ventaId, alCerrar, alCambiar }: Prop
   }
 
   const conDevoluciones = (venta?.devoluciones.length ?? 0) > 0;
-  const puedeCancelar = propietario && venta?.estado === 'COMPLETADA' && !conDevoluciones;
-  const puedeDevolver = propietario && venta !== null && venta.estado !== 'CANCELADA' && venta.items.some((i) => cantidadDevolvible(i) > 0);
+  const deLaCajaAbierta = venta !== null && caja.datos.sesion?.id === venta.sesionCajaId;
+  const puedeOperar = propietario || deLaCajaAbierta;
+  const puedeCancelar = puedeOperar && venta?.estado === 'COMPLETADA' && !conDevoluciones;
+  const puedeDevolver = puedeOperar && venta !== null && venta.estado !== 'CANCELADA' && venta.items.some((i) => cantidadDevolvible(i) > 0);
 
   return (
     <Modal
@@ -149,7 +153,7 @@ export default function ModalDetalleVenta({ ventaId, alCerrar, alCambiar }: Prop
                         {d.tipo === 'CANCELACION' ? 'Venta cancelada' : d.items.map((i) => `${i.nombre} ${i.unidad === 'KG' ? formatearCantidad(i.cantidadMilesimas, 'KG') : `×${i.cantidadMilesimas / 1000}`}`).join(', ')}
                       </strong>
                       <span>
-                        {fechaHoraCorta(d.fecha)} · {d.motivo}
+                        {fechaHoraCorta(d.fecha)} · {d.rol === 'OWNER' ? 'Propietario' : 'Empleado'} · {d.motivo}
                         {d.items.some((i) => !i.reponeStock) && ' · no volvió todo al stock'}
                       </span>
                     </div>
@@ -162,7 +166,7 @@ export default function ModalDetalleVenta({ ventaId, alCerrar, alCambiar }: Prop
                       ) : (
                         <>
                           <span className="reintegro reintegro--pendiente">Reintegro pendiente</span>
-                          {propietario && (
+                          {puedeOperar && (
                             <button type="button" className="boton boton--enlace" onClick={() => void marcarEntregado(d.id)}>
                               Marcar entregado
                             </button>
@@ -177,6 +181,9 @@ export default function ModalDetalleVenta({ ventaId, alCerrar, alCambiar }: Prop
           )}
 
           {aviso && accion === null && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+          {!propietario && !deLaCajaAbierta && venta.estado !== 'CANCELADA' && (
+            <p className="detalle-venta__nota">Esta venta es de una caja anterior: si hay que cancelarla o devolverla, lo hace el propietario.</p>
+          )}
 
           {accion === null && (puedeDevolver || puedeCancelar) && (
             <div className="detalle-venta__acciones">

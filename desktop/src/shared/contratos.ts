@@ -13,6 +13,7 @@ import type {
   SesionCaja,
   Venta,
   Devolucion,
+  DevolucionListada,
 } from './modelos';
 import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
@@ -302,6 +303,18 @@ export const esquemaDevolucion = z.discriminatedUnion('tipo', [
 ]);
 export type NuevaDevolucion = z.input<typeof esquemaDevolucion>;
 
+export const esquemaListadoDevoluciones = z.object({
+  /** Solo las que hizo este rol. */
+  rol: z.enum(ROLES).optional(),
+  antesDe: id.optional(),
+  limite: z.number().int().min(1).max(100).default(20),
+});
+
+export interface PaginaDevoluciones {
+  devoluciones: DevolucionListada[];
+  hayMas: boolean;
+}
+
 export interface ResultadoDevolucion {
   venta: Venta;
   devolucion: Devolucion;
@@ -373,6 +386,7 @@ export interface MapaApi {
   'registro:delDia': { entrada: void; salida: MovimientoRegistro[] };
   'devoluciones:registrar': { entrada: NuevaDevolucion; salida: ResultadoDevolucion };
   'devoluciones:marcarEntregado': { entrada: { devolucionId: number }; salida: Venta };
+  'devoluciones:listar': { entrada: z.input<typeof esquemaListadoDevoluciones>; salida: PaginaDevoluciones };
 }
 
 /* ------------------------------------------------------------------ */
@@ -430,9 +444,12 @@ export const CONTRATOS = {
   'ventas:resumenDelDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
   // Registro del día: ventas e ingresos/egresos de caja de hoy, para ambos roles.
   'registro:delDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
-  // Cancelaciones y devoluciones: solo el propietario (matriz de permisos aprobada).
-  'devoluciones:registrar': { entrada: esquemaDevolucion, acceso: SOLO_PROPIETARIO },
-  'devoluciones:marcarEntregado': { entrada: z.object({ devolucionId: id }), acceso: SOLO_PROPIETARIO },
+  // Cancelaciones y devoluciones (matriz modificada el 15/12/2026): el empleado, solo de ventas de la
+  // caja abierta; el propietario, de cualquier venta. La regla de la caja la controla el servicio.
+  'devoluciones:registrar': { entrada: esquemaDevolucion, acceso: CUALQUIER_SESION },
+  'devoluciones:marcarEntregado': { entrada: z.object({ devolucionId: id }), acceso: CUALQUIER_SESION },
+  // Listado para revisar lo devuelto (por ejemplo, por el empleado): solo el propietario.
+  'devoluciones:listar': { entrada: esquemaListadoDevoluciones, acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */

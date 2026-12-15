@@ -9,6 +9,7 @@ import { useDatos } from '../../api/useDatos';
 import alerta from '../../assets/iconos/adventencia.svg';
 import ventasIcono from '../../assets/iconos/ingresos.svg';
 import ingresosIcono from '../../assets/iconos/registrodia.svg';
+import DevolucionesEmpleado from '../historial/DevolucionesEmpleado';
 import HistorialVentas from '../historial/HistorialVentas';
 import { productosAReponer } from '../productos/estadoStock';
 import AdminMetricCard from './AdminMetricCard';
@@ -64,6 +65,16 @@ export default function PaginaAdministracion() {
             </div>
           </div>
           <HistorialVentas />
+        </section>
+
+        <section className="admin-last-sales">
+          <div className="admin-section-heading">
+            <div>
+              <h2>Devoluciones del empleado</h2>
+              <p>Cancelaciones y devoluciones que hizo el empleado en su caja. Tocá una para ver la venta.</p>
+            </div>
+          </div>
+          <DevolucionesEmpleado />
         </section>
       </div>
     </main>

@@ -42,6 +42,12 @@ export default function ResumenSesion({ sesion }: { sesion: SesionCaja }) {
             <dd>− {formatearDinero(totales.devolucionesCentavos)}</dd>
           </div>
         )}
+        {totales.devolucionesEmpleadoCentavos > 0 && (
+          <div className="caja-resumen__aparte">
+            <dt>De esas, hechas por el empleado</dt>
+            <dd>{formatearDinero(totales.devolucionesEmpleadoCentavos)}</dd>
+          </div>
+        )}
         <div className="caja-resumen__total">
           <dt>Efectivo esperado</dt>
           <dd>{formatearDinero(sesion.esperadoCentavos)}</dd>

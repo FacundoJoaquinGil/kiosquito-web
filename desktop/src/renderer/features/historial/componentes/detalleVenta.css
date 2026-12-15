@@ -342,3 +342,8 @@
 .historial-ventas__estado {
   margin-left: 6px;
 }
+
+.detalle-venta__nota {
+  font-size: 13px;
+  color: var(--text-secondary);
+}

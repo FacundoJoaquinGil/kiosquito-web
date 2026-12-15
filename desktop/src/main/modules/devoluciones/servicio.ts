@@ -1,5 +1,6 @@
 /**
- * Cancelaciones y devoluciones (solo el propietario). Mismo patrón que la venta: una
+ * Cancelaciones y devoluciones. El propietario, de cualquier venta; el empleado, solo de ventas
+ * de la caja abierta. Mismo patrón que la venta: una
  * transacción con clave de idempotencia.
  *
  *   1. Si la clave ya se usó, se devuelve el resultado original (doble clic, reintento).
@@ -12,7 +13,7 @@
  *   7. La venta pasa a CANCELADA, DEVOLUCION_PARCIAL o DEVOLUCION_COMPLETA.
  * Cualquier error revierte todo.
  */
-import type { EntradaValidada, ResultadoDevolucion, Rol } from '../../../shared/contratos';
+import type { EntradaValidada, PaginaDevoluciones, ResultadoDevolucion, Rol } from '../../../shared/contratos';
 import { cantidadDevolvible, importeADevolver } from '../../../shared/devoluciones';
 import { esCantidadValida, formatearCantidad } from '../../../shared/dinero';
 import { ErrorDominio } from '../../../shared/errores';
@@ -47,6 +48,7 @@ export class ServicioDevoluciones {
       }
 
       const venta = this.exigirVenta(entrada.ventaId);
+      this.exigirPermiso(venta, rol);
       if (venta.estado === 'CANCELADA') {
         throw new ErrorDominio('VENTA_NO_CANCELABLE', `La venta #${venta.numero} ya está cancelada.`);
       }
@@ -160,14 +162,35 @@ export class ServicioDevoluciones {
   }
 
   /** Tarjeta o transferencia: el propietario confirma que ya le devolvió el dinero al cliente. */
-  marcarEntregado(devolucionId: number): Venta {
+  marcarEntregado(devolucionId: number, rol: Rol): Venta {
     return this.ventas.transaccion(() => {
       const devolucion = this.ventas.devolucion(devolucionId);
       if (!devolucion) throw new ErrorDominio('NO_ENCONTRADO', 'La devolución no existe.');
+      this.exigirPermiso(this.exigirVenta(devolucion.ventaId), rol);
       if (devolucion.reintegroEntregado) throw new ErrorDominio('YA_ENTREGADO', 'Ese reintegro ya figura como entregado.');
       this.ventas.marcarEntregado(devolucionId, this.ahora().toISOString());
       return this.exigirVenta(devolucion.ventaId);
     });
+  }
+
+  listar(entrada: EntradaValidada<'devoluciones:listar'>): PaginaDevoluciones {
+    const filas = this.ventas.devolucionesPagina(entrada.antesDe ?? Number.MAX_SAFE_INTEGER, entrada.rol ?? null, entrada.limite + 1);
+    return { devoluciones: filas.slice(0, entrada.limite), hayMas: filas.length > entrada.limite };
+  }
+
+  /**
+   * Matriz de permisos (modificada el 15/12/2026): el propietario devuelve cualquier venta; el
+   * empleado, solo las de la caja abierta (errores del mostrador y reclamos del mismo turno).
+   */
+  private exigirPermiso(venta: Venta, rol: Rol): void {
+    if (rol === 'OWNER') return;
+    const abierta = this.caja.estado().sesion;
+    if (!abierta || abierta.id !== venta.sesionCajaId) {
+      throw new ErrorDominio(
+        'NO_AUTORIZADO',
+        `La venta #${venta.numero} es de una caja anterior: la cancelación o devolución la hace el propietario.`,
+      );
+    }
   }
 
   private exigirVenta(id: number): Venta {

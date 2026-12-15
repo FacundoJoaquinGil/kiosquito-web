@@ -39,6 +39,7 @@ interface FilaTotales {
   egresos: number;
   ventas: number;
   devoluciones: number;
+  devoluciones_empleado: number;
   cantidad: number;
   suma: number;
 }
@@ -91,6 +92,8 @@ export class RepositorioCaja {
            coalesce(-sum(CASE WHEN tipo = 'EGRESO' THEN importe_centavos END), 0) AS egresos,
            coalesce(sum(CASE WHEN tipo = 'VENTA_EFECTIVO' THEN importe_centavos END), 0) AS ventas,
            coalesce(-sum(CASE WHEN tipo IN ('DEVOLUCION_EFECTIVO', 'CANCELACION_EFECTIVO') THEN importe_centavos END), 0) AS devoluciones,
+           coalesce(-sum(CASE WHEN tipo IN ('DEVOLUCION_EFECTIVO', 'CANCELACION_EFECTIVO') AND rol = 'EMPLOYEE' THEN importe_centavos END), 0)
+             AS devoluciones_empleado,
            count(*) AS cantidad,
            coalesce(sum(importe_centavos), 0) AS suma
          FROM movimientos_caja WHERE sesion_id = ?`,
@@ -123,11 +126,13 @@ export class RepositorioCaja {
         egresosCentavos: t.egresos,
         ventasEfectivoCentavos: t.ventas,
         devolucionesCentavos: t.devoluciones,
+        devolucionesEmpleadoCentavos: t.devoluciones_empleado,
         cantidadMovimientos: t.cantidad,
       };
       esperado = fila.monto_inicial_centavos + t.suma;
     } else {
-      totales = JSON.parse(fila.resumen) as TotalesCaja;
+      // Cierres guardados antes de que existiera un total se leen con ese total en 0.
+      totales = { devolucionesEmpleadoCentavos: 0, ...(JSON.parse(fila.resumen) as Partial<TotalesCaja>) } as TotalesCaja;
       esperado = fila.esperado_centavos ?? 0;
     }
     return {

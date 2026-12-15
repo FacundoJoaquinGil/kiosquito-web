@@ -108,6 +108,7 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
     reintegroEntregado: true,
   },
   'devoluciones:marcarEntregado': { devolucionId: 1 },
+  'devoluciones:listar': {},
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -306,8 +307,7 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
         'stock:ajustar',
         'stock:corregir',
         'caja:historial',
-        'devoluciones:registrar',
-        'devoluciones:marcarEntregado',
+        'devoluciones:listar',
       ]),
     );
     // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.
@@ -326,6 +326,8 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
       'ventas:obtener',
       'ventas:resumenDelDia',
       'registro:delDia',
+      'devoluciones:registrar',
+      'devoluciones:marcarEntregado',
     ] as const) {
       expect(soloPropietario).not.toContain(canal);
     }

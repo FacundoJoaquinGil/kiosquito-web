@@ -342,3 +342,17 @@ p.caja-diferencia--falta {
     grid-column: 1 / -1;
   }
 }
+
+/* Devoluciones hechas por el empleado: se muestran aparte para que el propietario las revise. */
+.caja-resumen__aparte {
+  background: #fff4e5;
+}
+
+.caja-resumen__aparte dt {
+  padding-left: 12px;
+  color: #b45309 !important;
+}
+
+.caja-resumen__aparte dd {
+  color: #b45309 !important;
+}

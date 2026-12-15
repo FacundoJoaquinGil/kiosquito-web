@@ -44,6 +44,7 @@ export const CANALES = [
   'registro:delDia',
   'devoluciones:registrar',
   'devoluciones:marcarEntregado',
+  'devoluciones:listar',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

@@ -375,3 +375,54 @@ describe('garantías de la base de datos', () => {
     ).toThrow(/IMPORTE_DEVUELTO_EXCEDIDO/);
   });
 });
+
+describe('empleado: solo ventas de la caja abierta (matriz modificada el 15/12/2026)', () => {
+  async function como(rol: 'OWNER' | 'EMPLOYEE') {
+    await datos('acceso:cerrarSesion');
+    await datos('acceso:iniciarSesion', { rol, contrasena: rol === 'OWNER' ? 'mostrador-2026' : 'caja7731' });
+  }
+
+  it('cancela y devuelve ventas de la caja abierta, y queda registrado que lo hizo el empleado', async () => {
+    const unaVenta = await vender([[alfajor, 2000]]);
+    const otraVenta = await vender([[alfajor, 1000]], 'TARJETA');
+    await como('EMPLOYEE');
+    const { devolucion } = await datos<ResultadoDevolucion>('devoluciones:registrar', devolver(unaVenta, [[0, 1000]]));
+    expect(devolucion.rol).toBe('EMPLOYEE');
+    const cancelada = await datos<ResultadoDevolucion>('devoluciones:registrar', cancelar(otraVenta, { reintegroEntregado: false }));
+    expect(cancelada.venta.estado).toBe('CANCELADA');
+    await datos('devoluciones:marcarEntregado', { devolucionId: cancelada.devolucion.id });
+
+    // En la caja, lo devuelto en efectivo por el empleado se ve aparte.
+    const sesion = await caja();
+    expect(sesion.totales).toMatchObject({ devolucionesCentavos: 150000, devolucionesEmpleadoCentavos: 150000 });
+
+    // El propietario lo revisa en el listado de devoluciones del empleado.
+    await como('OWNER');
+    const lista = await datos<{ devoluciones: { numeroVenta: number; rol: string }[] }>('devoluciones:listar', { rol: 'EMPLOYEE' });
+    expect(lista.devoluciones.map((d) => d.numeroVenta)).toEqual([2, 1]);
+  });
+
+  it('no puede tocar ventas de una caja anterior, ni llamando a la app directamente', async () => {
+    const vieja = await vender([[alfajor, 2000]], 'TARJETA');
+    const pendiente = await datos<ResultadoDevolucion>('devoluciones:registrar', devolver(vieja, [[0, 1000]], { reintegroEntregado: false }));
+    await datos('caja:cerrar', { contadoCentavos: 1000000, nota: '' });
+    await como('EMPLOYEE');
+    const antes = foto();
+
+    // Con la caja cerrada.
+    expect(await error('devoluciones:registrar', cancelar(vieja))).toBe('NO_AUTORIZADO');
+    expect(await error('devoluciones:registrar', devolver(vieja, [[0, 1000]]))).toBe('NO_AUTORIZADO');
+    // Con otra caja abierta.
+    await datos('caja:abrir', { montoInicialCentavos: 500000, nota: '' });
+    const antesConCaja = foto();
+    expect(await error('devoluciones:registrar', devolver(vieja, [[0, 1000]]))).toBe('NO_AUTORIZADO');
+    expect(await error('devoluciones:marcarEntregado', { devolucionId: pendiente.devolucion.id })).toBe('NO_AUTORIZADO');
+    expect(await error('devoluciones:listar', {})).toBe('NO_AUTORIZADO');
+    expect(foto()).toEqual(antesConCaja);
+    expect(antes.devoluciones).toBe(antesConCaja.devoluciones);
+
+    // El propietario sí puede.
+    await como('OWNER');
+    expect((await datos<ResultadoDevolucion>('devoluciones:registrar', devolver(vieja, [[0, 1000]]))).venta.estado).toBe('DEVOLUCION_COMPLETA');
+  });
+});

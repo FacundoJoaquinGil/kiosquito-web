@@ -140,7 +140,9 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 
 ## Cancelaciones y devoluciones (etapa 6)
 
-- Solo el propietario, desde el detalle de la venta (Registro, Inicio o Administración).
+- Desde el detalle de la venta (Registro, Inicio o Administración). El propietario, en cualquier venta; el
+  empleado, solo en ventas de la caja abierta (matriz de permisos modificada el 15/12/2026). Lo que devuelve el
+  empleado se ve aparte en Administración y en el cierre de caja.
 - Cancelación: anula la venta entera, todo vuelve al stock y se reintegra el total. Devolución: por producto,
   parcial o completa, eligiendo si la mercadería vuelve al stock (no, por ejemplo, si vino vencida o rota).
 - El reintegro es por el medio de pago original: en efectivo sale de la caja abierta; en tarjeta o transferencia

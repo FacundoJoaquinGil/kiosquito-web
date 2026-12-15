@@ -169,9 +169,14 @@ async function abrirYLeer(capturar, textoInicial) {
         "window.kiosquito.stock.ajustar({ modo: 'CONTEO', productoId: 1, stockRealMilesimas: 0, nota: '' })",
       );
       ipcEmpleado.historialCaja = await cdp.evaluar('window.kiosquito.caja.historial({})');
+      ipcEmpleado.cancelarVentaAnterior = await cdp.evaluar(
+        "window.kiosquito.devoluciones.registrar({ tipo: 'CANCELACION', claveIdempotencia: 'e2e-empleado-anterior', ventaId: 1, motivo: 'x', reintegroEntregado: true })",
+      );
+      ipcEmpleado.listarDevoluciones = await cdp.evaluar('window.kiosquito.devoluciones.listar({})');
       if (!demo) {
         await pasos(PASOS_CAJA_EMPLEADO);
         pantallas.cajaEmpleado = await cdp.evaluar("!document.body.innerText.includes('Historial de cierres')");
+        pantallas.sinBotonesVentaAnterior = await cdp.evaluar("!document.querySelector('.detalle-venta__acciones')");
         await pasos(PASOS_STOCK_EMPLEADO);
         pantallas.stockEmpleado = await cdp.evaluar(
           "!document.querySelector('.stock-new-button') && ![...document.querySelectorAll('.detalle-acciones button')].some((b) => b.textContent === 'Ajustar stock' || b.textContent === 'Eliminar')",
@@ -181,6 +186,7 @@ async function abrirYLeer(capturar, textoInicial) {
         "window.kiosquito.comercio.configurar({ comercio: { nombre: 'X', propietario: 'Y', cuit: '', direccion: '', telefono: '' }, contrasenaPropietario: 'otra-clave-1', contrasenaEmpleado: '5555' })",
       );
       await pasos(PASOS_RECUPERACION);
+      if (!demo) await pasos(PASOS_REVISION);
     }
     const info = await cdp.evaluar('window.kiosquito.sistema.info()');
     const nodeExpuesto = await cdp.evaluar("typeof require !== 'undefined' || typeof process !== 'undefined'");
@@ -234,7 +240,29 @@ const PASOS_EMPLEADO = [
 ];
 
 /** El empleado ve la caja cerrada y puede abrirla, pero no el historial de cierres. */
-const PASOS_CAJA_EMPLEADO = [['empleado-caja', "location.hash = '#/caja'; await esperarMs(500);", 'La caja está cerrada']];
+const PASOS_CAJA_EMPLEADO = [
+  ['empleado-caja', "location.hash = '#/caja'; await esperarMs(500);", 'La caja está cerrada'],
+  // Matriz modificada el 15/12/2026: el empleado cancela ventas de su caja abierta, no las de cajas anteriores.
+  ['empleado-abre-caja', "await escribirEn('.caja-form input', 0, '1000'); await clic('.caja-form button[type=submit]'); await esperarMs(500);", 'Efectivo esperado'],
+  [
+    'empleado-vende',
+    "location.hash = '#/ventas'; await esperarMs(500); await escribir('.ventas-buscador input', '7790040123456'); await tecla('.ventas-buscador input', 'Enter'); await tecla(null, 'F2'); await esperarMs(200); await tecla('.finalizar-venta', 'Enter'); await esperarMs(600);",
+    'Venta #3 registrada',
+  ],
+  [
+    'empleado-cancela',
+    "location.hash = '#/registro'; await esperarMs(600); await clic('.registro-item--clic', 0); await esperarMs(500); await clicTexto('.detalle-venta__acciones button', 'Cancelar venta'); await escribir('.devolucion-form > .campo input', 'Se marcó de más'); await clic('.devolucion-form button[type=submit]'); await esperarMs(600);",
+    'Venta cancelada.',
+  ],
+  [
+    'empleado-venta-anterior',
+    "await escape(); await esperarMs(400); const filas = document.querySelectorAll('.registro-item--clic'); filas[filas.length - 1].click(); await esperarMs(500);",
+    'es de una caja anterior',
+  ],
+];
+
+/** El propietario revisa lo que devolvió el empleado. */
+const PASOS_REVISION = [['admin-devoluciones-empleado', "await escape(); location.hash = '#/admin'; await esperarMs(700);", 'Se marcó de más']];
 
 /** El empleado consulta el stock y registra un ingreso, sin acciones del propietario. */
 const PASOS_STOCK_EMPLEADO = [
@@ -404,6 +432,8 @@ try {
     }
     for (const [nombre] of PASOS_CAJA_EMPLEADO) verificar(primera.pantallas[nombre] === true, `caja como empleado: ${nombre}`);
     verificar(primera.pantallas.cajaEmpleado === true, 'el empleado no ve el historial de cierres');
+    verificar(primera.pantallas.sinBotonesVentaAnterior === true, 'el empleado no ve cancelar ni devolver en una venta de una caja anterior');
+    for (const [nombre] of PASOS_REVISION) verificar(primera.pantallas[nombre] === true, `revisión del propietario: ${nombre}`);
     for (const [nombre] of PASOS_STOCK_EMPLEADO) verificar(primera.pantallas[nombre] === true, `stock como empleado: ${nombre}`);
     verificar(primera.pantallas.stockEmpleado === true, 'el empleado no ve alta, ajuste ni baja de productos');
   }

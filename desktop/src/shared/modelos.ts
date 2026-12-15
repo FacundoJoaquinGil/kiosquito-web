@@ -123,6 +123,8 @@ export interface TotalesCaja {
   ventasEfectivoCentavos: number;
   /** Devoluciones y cancelaciones pagadas en efectivo, en positivo. */
   devolucionesCentavos: number;
+  /** De esas devoluciones y cancelaciones, las que hizo el empleado (para que el propietario las revise). */
+  devolucionesEmpleadoCentavos: number;
   cantidadMovimientos: number;
 }
 
@@ -217,6 +219,11 @@ export interface Devolucion {
   items: ItemDevuelto[];
   rol: 'OWNER' | 'EMPLOYEE';
   fecha: string;
+}
+
+/** Devolución con el número de la venta, para listados. */
+export interface DevolucionListada extends Devolucion {
+  numeroVenta: number;
 }
 
 export interface Venta extends ResumenVenta {
