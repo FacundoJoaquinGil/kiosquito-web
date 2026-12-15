@@ -13,6 +13,7 @@ import caja from './0004_caja.sql';
 import ventas from './0005_ventas.sql';
 import devoluciones from './0006_devoluciones.sql';
 import respaldos from './0007_respaldos.sql';
+import actualizaciones from './0008_actualizaciones.sql';
 
 export const MIGRACIONES: readonly Migracion[] = [
   { version: 1, nombre: '0001_inicial', sql: inicial },
@@ -22,4 +23,5 @@ export const MIGRACIONES: readonly Migracion[] = [
   { version: 5, nombre: '0005_ventas', sql: ventas },
   { version: 6, nombre: '0006_devoluciones', sql: devoluciones },
   { version: 7, nombre: '0007_respaldos', sql: respaldos },
+  { version: 8, nombre: '0008_actualizaciones', sql: actualizaciones },
 ];

@@ -6,6 +6,8 @@ export interface Configuracion {
   secretoPanel: Buffer;
   tokenEmision: string | null;
   confiarEnProxy: boolean;
+  /** Carpeta con los instaladores y manifiestos firmados que se sirven en /actualizaciones (opcional). */
+  carpetaActualizaciones: string | null;
 }
 
 export function leerConfiguracion(entorno: NodeJS.ProcessEnv = process.env): Configuracion {
@@ -24,5 +26,6 @@ export function leerConfiguracion(entorno: NodeJS.ProcessEnv = process.env): Con
     secretoPanel,
     tokenEmision: token === '' ? null : token,
     confiarEnProxy: entorno.TRUST_PROXY === '1',
+    carpetaActualizaciones: entorno.CARPETA_ACTUALIZACIONES?.trim() || null,
   };
 }

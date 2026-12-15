@@ -311,7 +311,7 @@ export interface EstadisticasPeriodo {
 /* Copias de seguridad y disco                                         */
 /* ------------------------------------------------------------------ */
 
-export const TIPOS_RESPALDO = ['MANUAL', 'AUTOMATICO', 'PREVIO_RESTAURACION'] as const;
+export const TIPOS_RESPALDO = ['MANUAL', 'AUTOMATICO', 'PREVIO_RESTAURACION', 'PREVIO_ACTUALIZACION'] as const;
 export type TipoRespaldo = (typeof TIPOS_RESPALDO)[number];
 
 /**
@@ -396,4 +396,25 @@ export interface EstadoLicencia {
   motivoBaja: string | null;
   /** false en una compilación sin clave ni dirección del servidor de licencias. */
   servidorConfigurado: boolean;
+}
+
+/* ------------------------------------------------------------------ */
+/* Actualizaciones                                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * SIN_SERVIDOR: compilación sin dirección o clave de actualizaciones. SIN_BUSCAR: todavía no se
+ * consultó. El resto, en orden: AL_DIA, DISPONIBLE, DESCARGANDO, DESCARGADA, INSTALANDO.
+ */
+export type FaseActualizacion = 'SIN_SERVIDOR' | 'SIN_BUSCAR' | 'AL_DIA' | 'DISPONIBLE' | 'DESCARGANDO' | 'DESCARGADA' | 'INSTALANDO';
+
+export interface EstadoActualizaciones {
+  versionActual: string;
+  fase: FaseActualizacion;
+  disponible: { version: string; notas: string; tamanoBytes: number; publicada: string } | null;
+  /** De 0 a 1 mientras descarga. */
+  progreso: number | null;
+  ultimaBusqueda: string | null;
+  error: string | null;
+  ultimoResultado: { tipo: 'ACTUALIZADA' | 'FALLIDA'; desde: string; hacia: string; en: string } | null;
 }

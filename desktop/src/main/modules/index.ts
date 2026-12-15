@@ -24,6 +24,9 @@ import { manejadoresProductos } from './productos/canales';
 import { RepositorioProductos } from './productos/repositorio';
 import { ServicioProductos } from './productos/servicio';
 import { manejadoresReportes } from './reportes/canales';
+import { ClavesPublicas } from '../platform/firmas';
+import { manejadoresActualizaciones } from './actualizaciones/canales';
+import { ServicioActualizaciones, type OpcionesActualizaciones } from './actualizaciones/servicio';
 import { Verificador } from './licencia/documento';
 import { manejadoresLicencia } from './licencia/canales';
 import { ServicioLicencia, type OpcionesLicencia } from './licencia/servicio';
@@ -53,12 +56,15 @@ export interface OpcionesModulos {
   respaldos?: Partial<OpcionesRespaldos>;
   /** Licencia: archivo, claves, huella y transporte. Por defecto (pruebas), sin servidor ni claves. */
   licencia?: Partial<OpcionesLicencia>;
+  /** Actualizaciones: servidor, claves y cómo lanzar el instalador. Por defecto, sin servidor. */
+  actualizaciones?: Partial<OpcionesActualizaciones>;
 }
 
 export interface Modulos {
   manejadores: Manejadores;
   respaldos: ServicioRespaldos;
   licencia: ServicioLicencia;
+  actualizaciones: ServicioActualizaciones;
 }
 
 /** Arma los servicios y devuelve también el de copias, que el proceso principal usa en segundo plano. */
@@ -98,6 +104,20 @@ export function crearModulos(base: Base, sistema: ServicioSistema, sesion: Sesio
     ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
     ...opciones.licencia,
   });
+  const actualizaciones = new ServicioActualizaciones({
+    carpeta: path.join(carpetaBase, 'actualizaciones'),
+    versionActual: '0.0.0',
+    variante: 'moderno',
+    arch: process.arch,
+    url: null,
+    claves: new ClavesPublicas([]),
+    transporte: null,
+    espacioLibre,
+    antesDeInstalar: () => respaldos.copiaAntesDeActualizar(),
+    ejecutarInstalador: () => undefined,
+    ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
+    ...opciones.actualizaciones,
+  });
   const manejadoresDeCaja = manejadoresCaja(caja);
   const manejadores: Manejadores = {
     ...manejadoresSistema(sistema),
@@ -117,8 +137,9 @@ export function crearModulos(base: Base, sistema: ServicioSistema, sesion: Sesio
     ...manejadoresReportes(new ServicioReportes(new RepositorioReportes(base))),
     ...manejadoresRespaldos(respaldos),
     ...manejadoresLicencia(licencia),
+    ...manejadoresActualizaciones(actualizaciones),
   };
-  return { manejadores, respaldos, licencia };
+  return { manejadores, respaldos, licencia, actualizaciones };
 }
 
 export function crearManejadores(

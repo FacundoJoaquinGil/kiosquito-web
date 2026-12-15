@@ -17,6 +17,7 @@ const app = crearApp({
   panel: new AccesoPanel(pool, configuracion.secretoPanel),
   tokenEmision: configuracion.tokenEmision,
   confiarEnProxy: configuracion.confiarEnProxy,
+  carpetaActualizaciones: configuracion.carpetaActualizaciones,
   registrar: (mensaje, error) => console.error(mensaje, error),
 });
 

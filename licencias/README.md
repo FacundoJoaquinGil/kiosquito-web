@@ -47,6 +47,13 @@ npm run build && npm start
 - Si el servidor se cae, los kioscos activados siguen vendiendo; solo no se puede activar ni empezar
   pruebas mientras tanto.
 
+## Actualizaciones de la app
+
+Con `CARPETA_ACTUALIZACIONES`, el servidor sirve esa carpeta en `/actualizaciones`: ahí se sube lo que
+genera `desktop/scripts/publicar-actualizacion.mjs` (instaladores y manifiestos firmados). La seguridad
+no depende de este servidor: la app solo acepta manifiestos firmados con la clave de actualizaciones,
+que no vive acá.
+
 ## API
 
 | Ruta | Quién | Qué |

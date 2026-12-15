@@ -51,7 +51,7 @@ const esquemaCabecera = z.object({
   formato: z.literal('kiosquito-copia'),
   version: z.literal(1),
   creada: z.string(),
-  tipo: z.enum(['MANUAL', 'AUTOMATICO', 'PREVIO_RESTAURACION']),
+  tipo: z.enum(['MANUAL', 'AUTOMATICO', 'PREVIO_RESTAURACION', 'PREVIO_ACTUALIZACION']),
   comercio: z.string().nullable(),
   versionApp: z.string(),
   versionEsquema: z.number().int().min(1),

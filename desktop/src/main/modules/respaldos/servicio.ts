@@ -107,6 +107,7 @@ const NOMBRES_TIPO: Record<TipoRespaldo, string> = {
   MANUAL: 'manual',
   AUTOMATICO: 'automatica',
   PREVIO_RESTAURACION: 'antes-de-restaurar',
+  PREVIO_ACTUALIZACION: 'antes-de-actualizar',
 };
 
 function aSlug(texto: string | null): string {
@@ -669,16 +670,30 @@ export class ServicioRespaldos {
   }
 
   /** Copia de los datos actuales antes de restaurar: cifrada si hay copias configuradas; si no, interna. */
-  private async copiaPrevia(): Promise<void> {
+  private async copiaPrevia(tipo: 'PREVIO_RESTAURACION' | 'PREVIO_ACTUALIZACION' = 'PREVIO_RESTAURACION'): Promise<void> {
     if (!this.comercio.configurado()) return;
     if (this.repositorio.config()) {
-      await this.hacerCopia('PREVIO_RESTAURACION', true);
+      await this.hacerCopia(tipo, true);
       return;
     }
     fs.mkdirSync(this.opciones.rutas.internas, { recursive: true });
-    const destino = path.join(this.opciones.rutas.internas, `antes-de-restaurar-${this.ahora().toISOString().replace(/[:.]/g, '-')}.db`);
+    const destino = path.join(this.opciones.rutas.internas, `${NOMBRES_TIPO[tipo]}-${this.ahora().toISOString().replace(/[:.]/g, '-')}.db`);
     await this.db.backup(`${destino}.part`);
     fs.renameSync(`${destino}.part`, destino);
+  }
+
+  /**
+   * Antes de instalar una actualización: copia de los datos actuales (cifrada si hay copias
+   * configuradas). Si falla, la actualización no se instala.
+   */
+  async copiaAntesDeActualizar(): Promise<void> {
+    if (this.ocupado) throw new ErrorDominio('RESPALDO_EN_CURSO', 'Se está haciendo una copia. Esperá unos segundos y volvé a intentar.');
+    this.ocupado = true;
+    try {
+      await this.copiaPrevia('PREVIO_ACTUALIZACION');
+    } finally {
+      this.ocupado = false;
+    }
   }
 }
 

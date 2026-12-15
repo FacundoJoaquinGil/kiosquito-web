@@ -10,3 +10,7 @@ declare const __VERSION_APP__: string;
 /** Servidor de licencias y sus claves públicas ("kid:base64,…"), inyectados al compilar. */
 declare const __URL_LICENCIAS__: string;
 declare const __CLAVES_LICENCIAS__: string;
+
+/** Carpeta pública de actualizaciones y claves públicas de su firma ("kid:base64,…"). */
+declare const __URL_ACTUALIZACIONES__: string;
+declare const __CLAVES_ACTUALIZACIONES__: string;

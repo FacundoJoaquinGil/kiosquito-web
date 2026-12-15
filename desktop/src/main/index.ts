@@ -10,6 +10,7 @@
  */
 import os from 'os';
 import path from 'path';
+import { spawn } from 'child_process';
 import fs from 'fs';
 import { app, dialog, type BrowserWindow } from 'electron';
 
@@ -22,6 +23,9 @@ import { aplicarRestauracionPendiente, revertirRestauracion, type DatosRestaurac
 import { crearProcesador } from './ipc/procesador';
 import { registrarCanales } from './ipc/registrar';
 import { crearModulos } from './modules';
+import { instaladorParaVolver, registrarInicio } from './modules/actualizaciones/guardado';
+import { CLAVE_DESARROLLO_ACTUALIZACIONES } from './modules/actualizaciones/manifiesto';
+import { ARGUMENTOS_INSTALADOR } from './modules/actualizaciones/servicio';
 import { CLAVE_DESARROLLO, Verificador, clavesDesdeTexto } from './modules/licencia/documento';
 import { registrarRestauracion } from './modules/respaldos/servicio';
 import { ServicioSistema } from './modules/sistema/servicio';
@@ -29,7 +33,8 @@ import { registrarEsquemaPrivilegiado, registrarProtocolo } from './platform/pro
 import { Registro } from './platform/registro';
 import { espacioLibre } from './platform/disco';
 import { huellaSimulada, obtenerHuella } from './platform/huella';
-import { transporteElectron } from './platform/http';
+import { ClavesPublicas } from './platform/firmas';
+import { transporteDescargas, transporteElectron } from './platform/http';
 import { crearCarpetas, resolverRutas, type Rutas } from './platform/rutas';
 import { varianteActual } from './platform/runtime';
 import { URL_INICIO, esOrigenPropio } from './platform/seguridad';
@@ -81,6 +86,10 @@ async function iniciar(): Promise<void> {
   const registro = new Registro(path.join(rutas.registros, 'kiosquito.log'));
   registro.info('Inicio', { version: __VERSION_APP__, electron: process.versions.electron, variante: varianteActual() });
 
+  // Si se había lanzado una actualización, se anota cómo terminó (antes de abrir la base).
+  const actualizacion = registrarInicio(rutas.actualizaciones, __VERSION_APP__);
+  if (actualizacion.ultimoResultado) registro.info('Última actualización', actualizacion.ultimoResultado);
+
   let db: Base;
   let sistema: ServicioSistema;
   let avisoRestauracion: string | null = null;
@@ -100,6 +109,23 @@ async function iniciar(): Promise<void> {
     }
   } catch (error) {
     registro.error('No se pudo abrir la base de datos', error);
+    // Si la versión nueva no pudo preparar los datos (las migraciones se revierten solas), se
+    // ofrece volver a la versión anterior con el instalador que se conservó.
+    const anterior = await instaladorParaVolver(rutas.actualizaciones, __VERSION_APP__);
+    if (anterior) {
+      const { response } = await dialog.showMessageBox({
+        type: 'error',
+        title: 'Kiosquito no pudo abrir los datos',
+        message: `${mensajeDeArranque(error)}\n\nTus datos no se modificaron. Podés volver a la versión anterior (${anterior.version}) y seguir trabajando.`,
+        buttons: [`Volver a la versión ${anterior.version}`, 'Cerrar'],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      registro.cerrar();
+      if (response === 0) ejecutarInstalador(anterior.ruta, ARGUMENTOS_INSTALADOR);
+      else app.exit(1);
+      return;
+    }
     registro.cerrar();
     dialog.showErrorBox('Kiosquito no pudo abrir los datos', mensajeDeArranque(error));
     app.exit(1);
@@ -115,7 +141,27 @@ async function iniciar(): Promise<void> {
   const urlLicencias = (enDesarrollo && process.env.KIOSQUITO_URL_LICENCIAS) || __URL_LICENCIAS__;
   const clavesLicencias = [...clavesDesdeTexto(__CLAVES_LICENCIAS__), ...(enDesarrollo ? [CLAVE_DESARROLLO] : [])];
   const huellaPrueba = enDesarrollo ? process.env.KIOSQUITO_HUELLA : undefined;
-  const { manejadores, respaldos, licencia } = crearModulos(db, sistema, sesion, {
+  const urlActualizaciones =
+    (enDesarrollo && process.env.KIOSQUITO_URL_ACTUALIZACIONES) ||
+    __URL_ACTUALIZACIONES__ ||
+    (urlLicencias ? `${urlLicencias.replace(/\/$/, '')}/actualizaciones` : '');
+  const clavesActualizaciones = [
+    ...clavesDesdeTexto(__CLAVES_ACTUALIZACIONES__),
+    ...(enDesarrollo ? [CLAVE_DESARROLLO_ACTUALIZACIONES] : []),
+  ];
+  const { manejadores, respaldos, licencia, actualizaciones } = crearModulos(db, sistema, sesion, {
+    actualizaciones: {
+      carpeta: rutas.actualizaciones,
+      versionActual: __VERSION_APP__,
+      variante: varianteActual(),
+      arch: process.arch,
+      url: urlActualizaciones || null,
+      claves: new ClavesPublicas(clavesActualizaciones),
+      transporte: transporteDescargas(),
+      espacioLibre,
+      ejecutarInstalador,
+      registrar: (mensaje, datos) => registro.info(mensaje, datos),
+    },
     licencia: {
       archivo: rutas.licencia,
       verificador: new Verificador(clavesLicencias),
@@ -145,6 +191,10 @@ async function iniciar(): Promise<void> {
   const revisarLicencia = () => void licencia.revisar(true).then((estado) => registro.info('Licencia revisada', { modo: estado.modo }));
   setTimeout(revisarLicencia, 2 * 60_000).unref();
   setInterval(revisarLicencia, 6 * 60 * 60_000).unref();
+  // Actualizaciones: solo se busca (nunca se descarga ni instala sola). 3 minutos después de abrir y cada 6 horas.
+  const buscarActualizaciones = () => void actualizaciones.buscar(true);
+  setTimeout(buscarActualizaciones, 3 * 60_000).unref();
+  setInterval(buscarActualizaciones, 6 * 60 * 60_000).unref();
 
   respaldos.alIniciar();
   void respaldos.disco(true);
@@ -156,7 +206,7 @@ async function iniciar(): Promise<void> {
   registrarCanales(
     crearProcesador({
       manejadores,
-      bloqueo: (canal) => respaldos.bloqueo(canal) ?? licencia.bloqueo(canal),
+      bloqueo: (canal) => actualizaciones.bloqueo(canal) ?? respaldos.bloqueo(canal) ?? licencia.bloqueo(canal),
       rolActual: () => sesion.rol(),
       remitenteValido: (remitente) =>
         ventana !== null && remitente.id === ventana.webContents.id && esOrigenPropio(remitente.url, urlDesarrollo),
@@ -277,6 +327,20 @@ async function elegirArchivo(): Promise<string | null> {
     filters: [{ name: 'Copias de Kiosquito', extensions: ['kqb'] }],
   });
   return respuesta.canceled ? null : (respuesta.filePaths[0] ?? null);
+}
+
+/**
+ * Lanza el instalador (separado de Kiosquito, para que siga solo) y cierra la app: el instalador
+ * reemplaza los archivos y vuelve a abrirla. En desarrollo, KIOSQUITO_SIN_INSTALAR deja una marca
+ * en lugar de ejecutar, para la prueba de punta a punta (en Linux no hay instalador de Windows).
+ */
+function ejecutarInstalador(ruta: string, argumentos: string[]): void {
+  if (enDesarrollo && process.env.KIOSQUITO_SIN_INSTALAR) {
+    fs.writeFileSync(`${ruta}.ejecutado`, argumentos.join(' '));
+  } else {
+    spawn(ruta, argumentos, { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  }
+  setTimeout(() => app.quit(), 1500);
 }
 
 function mensajeDeArranque(error: unknown): string {

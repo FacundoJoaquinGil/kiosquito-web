@@ -14,6 +14,8 @@ export interface Rutas {
   respaldosInternos: string;
   /** Copias de seguridad cifradas guardadas en esta PC (y las pendientes de pasar al pendrive). */
   copias: string;
+  /** Instaladores descargados y estado de las actualizaciones (fuera de la base). */
+  actualizaciones: string;
   /** Licencia firmada de esta PC. Fuera de la base: una copia de seguridad no la lleva. */
   licencia: string;
   /** Archivos de registro de eventos. */
@@ -41,6 +43,7 @@ export function resolverRutas(
     respaldosInternos: path.join(datos, 'respaldos-internos'),
     // Fuera de la carpeta de datos; con una carpeta forzada (pruebas), dentro de ella.
     copias: datosForzados ? path.join(datos, 'copias') : path.join(carpetaUsuario, 'copias'),
+    actualizaciones: datosForzados ? path.join(datos, 'actualizaciones') : path.join(carpetaUsuario, 'actualizaciones'),
     licencia: datosForzados ? path.join(datos, 'licencia.json') : path.join(carpetaUsuario, 'licencia.json'),
     registros: path.join(carpetaUsuario, 'registros'),
     renderer: path.join(carpetaCompilada, '..', 'renderer'),

@@ -27,6 +27,10 @@ const comun = {
     // licencias/). Sin ellas, el instalador no puede activar licencias: queda en modo consulta.
     __URL_LICENCIAS__: JSON.stringify(process.env.KIOSQUITO_URL_LICENCIAS ?? ''),
     __CLAVES_LICENCIAS__: JSON.stringify(process.env.KIOSQUITO_CLAVE_PUBLICA_LICENCIAS ?? ''),
+    // Actualizaciones (etapa 10): carpeta pública (por defecto, <servidor de licencias>/actualizaciones)
+    // y clave pública de la firma de los manifiestos (node scripts/claves-actualizaciones.mjs).
+    __URL_ACTUALIZACIONES__: JSON.stringify(process.env.KIOSQUITO_URL_ACTUALIZACIONES ?? ''),
+    __CLAVES_ACTUALIZACIONES__: JSON.stringify(process.env.KIOSQUITO_CLAVE_PUBLICA_ACTUALIZACIONES ?? ''),
   },
   minify: produccion,
   sourcemap: !produccion,

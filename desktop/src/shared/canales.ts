@@ -60,6 +60,10 @@ export const CANALES = [
   'licencia:activar',
   'licencia:probar',
   'licencia:revisar',
+  'actualizaciones:estado',
+  'actualizaciones:buscar',
+  'actualizaciones:descargar',
+  'actualizaciones:instalar',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

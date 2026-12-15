@@ -20,6 +20,7 @@ import type {
   InfoCopia,
   RespaldoRegistrado,
   EstadoLicencia,
+  EstadoActualizaciones,
 } from './modelos';
 import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
@@ -478,6 +479,10 @@ export interface MapaApi {
   'licencia:activar': { entrada: z.input<typeof esquemaActivarLicencia>; salida: EstadoLicencia };
   'licencia:probar': { entrada: z.input<typeof esquemaProbar>; salida: EstadoLicencia };
   'licencia:revisar': { entrada: void; salida: EstadoLicencia };
+  'actualizaciones:estado': { entrada: void; salida: EstadoActualizaciones };
+  'actualizaciones:buscar': { entrada: void; salida: EstadoActualizaciones };
+  'actualizaciones:descargar': { entrada: void; salida: EstadoActualizaciones };
+  'actualizaciones:instalar': { entrada: void; salida: EstadoActualizaciones };
 }
 
 /* ------------------------------------------------------------------ */
@@ -563,6 +568,11 @@ export const CONTRATOS = {
   'licencia:activar': { entrada: esquemaActivarLicencia, acceso: 'publico' },
   'licencia:probar': { entrada: esquemaProbar, acceso: 'publico' },
   'licencia:revisar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  // Actualizaciones: nunca se instalan sin que el propietario lo decida (brief, sección 10.10).
+  'actualizaciones:estado': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  'actualizaciones:buscar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  'actualizaciones:descargar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  'actualizaciones:instalar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /**
@@ -598,6 +608,8 @@ export const PERMITIDOS_SIN_ESPACIO: ReadonlySet<Canal> = new Set<Canal>([
   'respaldos:crear',
   'respaldos:elegirArchivo',
   'respaldos:restaurar',
+  'actualizaciones:estado',
+  'actualizaciones:buscar',
 ]);
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */

@@ -124,6 +124,10 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'licencia:activar': { clave: 'KQ-AAAAA-AAAAA-AAAAA-AAAAA' },
   'licencia:probar': { email: 'empleado@kiosco.com' },
   'licencia:revisar': undefined,
+  'actualizaciones:estado': undefined,
+  'actualizaciones:buscar': undefined,
+  'actualizaciones:descargar': undefined,
+  'actualizaciones:instalar': undefined,
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -332,6 +336,10 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
         'respaldos:cambiarContrasena',
         'respaldos:nuevaClave',
         'licencia:revisar',
+        'actualizaciones:estado',
+        'actualizaciones:buscar',
+        'actualizaciones:descargar',
+        'actualizaciones:instalar',
       ]),
     );
     // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.

@@ -19,6 +19,8 @@ export interface Dependencias {
   panel: AccesoPanel;
   tokenEmision: string | null;
   confiarEnProxy?: boolean;
+  /** Carpeta servida en /actualizaciones (manifiestos firmados e instaladores). */
+  carpetaActualizaciones?: string | null;
   registrar?: (mensaje: string, error?: unknown) => void;
 }
 
@@ -103,6 +105,15 @@ export function crearApp(dependencias: Dependencias): express.Express {
   app.use('/admin/api', admin);
 
   app.use('/admin', express.static(path.join(RAIZ, 'panel'), { index: 'index.html', maxAge: 0 }));
+
+  // Actualizaciones: archivos estáticos. La seguridad no depende de este servidor: la app solo
+  // acepta manifiestos firmados con la clave de actualizaciones, que no vive acá.
+  if (dependencias.carpetaActualizaciones) {
+    app.use(
+      '/actualizaciones',
+      express.static(dependencias.carpetaActualizaciones, { index: false, dotfiles: 'deny', fallthrough: true }),
+    );
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: { codigo: 'NO_ENCONTRADO', mensaje: 'No existe.' } });

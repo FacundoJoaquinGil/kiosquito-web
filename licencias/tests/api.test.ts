@@ -1,4 +1,7 @@
 /** API HTTP y panel: lo que reciben la app de escritorio, la futura tienda y el administrador. */
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import type { AddressInfo } from 'net';
 import type { Server } from 'http';
 
@@ -17,6 +20,7 @@ let pool: Pool;
 let cerrar: () => Promise<void>;
 let servidor: Server;
 let base: string;
+const carpetaActualizaciones = fs.mkdtempSync(path.join(os.tmpdir(), 'kiosquito-act-'));
 
 beforeAll(async () => {
   ({ pool, cerrar } = await baseDePrueba('api'));
@@ -25,7 +29,10 @@ beforeAll(async () => {
     servicio: new ServicioLicencias(pool, new Firmante(clavePrivadaPrueba())),
     panel: new AccesoPanel(pool, Buffer.alloc(32, 7)),
     tokenEmision: TOKEN,
+    carpetaActualizaciones,
   });
+  fs.writeFileSync(path.join(carpetaActualizaciones, 'moderno-x64.json'), JSON.stringify({ manifiesto: 'KQ1.x.y' }));
+  fs.writeFileSync(path.join(carpetaActualizaciones, '.secreto'), 'no');
   servidor = app.listen(0);
   base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
 });
@@ -68,6 +75,15 @@ describe('API de la app', () => {
     const activada = await pedir('/api/v1/activar', { clave: emitida.datos.clave, huella: huella('pc9'), app: APP });
     expect(activada).toMatchObject({ estado: 200, datos: { estado: 'VIGENTE' } });
     expect(activada.datos.documento).toMatch(/^KQ1\./);
+  });
+});
+
+describe('actualizaciones', () => {
+  it('sirve los manifiestos e instaladores publicados y nada más', async () => {
+    expect(await pedir('/actualizaciones/moderno-x64.json')).toMatchObject({ estado: 200, datos: { manifiesto: 'KQ1.x.y' } });
+    expect((await pedir('/actualizaciones/clasico-ia32.json')).estado).toBe(404);
+    expect((await pedir('/actualizaciones/.secreto')).estado).not.toBe(200);
+    expect((await pedir('/actualizaciones/..%2f..%2fetc%2fpasswd')).estado).not.toBe(200);
   });
 });
 

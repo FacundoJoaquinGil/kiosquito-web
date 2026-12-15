@@ -5,3 +5,4 @@ release/
 .tmp/
 runtimes/*/node_modules/
 *.log
+publicacion/

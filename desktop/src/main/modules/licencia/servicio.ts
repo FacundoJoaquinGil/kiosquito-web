@@ -52,6 +52,9 @@ const PERMITIDOS_SIN_LICENCIA: ReadonlySet<Canal> = new Set<Canal>([
   'licencia:activar',
   'licencia:probar',
   'licencia:revisar',
+  // Una actualización puede ser justamente lo que resuelve un problema: no depende de la licencia.
+  'actualizaciones:descargar',
+  'actualizaciones:instalar',
 ]);
 
 export interface OpcionesLicencia {
