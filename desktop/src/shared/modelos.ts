@@ -253,3 +253,56 @@ export interface MovimientoRegistro {
   fecha: string;
   importeCentavos: number;
 }
+
+/* ------------------------------------------------------------------ */
+/* Estadísticas básicas (MVP: cifras y tablas; los gráficos son Premium) */
+/* ------------------------------------------------------------------ */
+
+export interface TotalesMetodo {
+  brutoCentavos: number;
+  devueltoCentavos: number;
+  netoCentavos: number;
+}
+
+export interface VentasDelDia {
+  /** Día local, AAAA-MM-DD. */
+  fecha: string;
+  cantidadVentas: number;
+  netoCentavos: number;
+}
+
+export interface ProductoVendido {
+  productoId: number;
+  nombre: string;
+  unidad: UnidadVenta;
+  /** Vendido en el período menos lo que se devolvió de esas ventas. */
+  cantidadMilesimas: number;
+  importeCentavos: number;
+}
+
+export interface EstadisticasPeriodo {
+  desde: string;
+  hasta: string;
+  /** Ventas del período, aunque después se hayan cancelado. */
+  brutoCentavos: number;
+  /** Cancelaciones y devoluciones registradas en el período (aunque la venta sea anterior). */
+  devueltoCentavos: number;
+  netoCentavos: number;
+  /** Ventas del período que no se cancelaron. */
+  cantidadVentas: number;
+  cantidadCanceladas: number;
+  cantidadDevoluciones: number;
+  /** Neto / ventas; 0 si no hubo ventas. */
+  ticketPromedioCentavos: number;
+  porMetodo: Record<MetodoPago, TotalesMetodo>;
+  porDia: VentasDelDia[];
+  masVendidos: ProductoVendido[];
+  caja: {
+    cierres: number;
+    /** Suma de diferencias de los cierres del período (negativo: faltó dinero). */
+    diferenciaCentavos: number;
+    faltantesCentavos: number;
+    sobrantesCentavos: number;
+  };
+  devolucionesEmpleadoCentavos: number;
+}

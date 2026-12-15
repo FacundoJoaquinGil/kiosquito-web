@@ -19,6 +19,9 @@ import { ServicioComercio } from './comercio/servicio';
 import { manejadoresProductos } from './productos/canales';
 import { RepositorioProductos } from './productos/repositorio';
 import { ServicioProductos } from './productos/servicio';
+import { manejadoresReportes } from './reportes/canales';
+import { RepositorioReportes } from './reportes/repositorio';
+import { ServicioReportes } from './reportes/servicio';
 import { manejadoresSistema } from './sistema/canales';
 import { manejadoresStock } from './stock/canales';
 import { ServicioStock } from './stock/servicio';
@@ -60,5 +63,6 @@ export function crearManejadores(
     ...manejadoresCaja(caja),
     ...manejadoresVentas(ventas),
     ...manejadoresDevoluciones(new ServicioDevoluciones(repositorioVentas, ventas, repositorioProductos, caja, opciones.fecha)),
+    ...manejadoresReportes(new ServicioReportes(new RepositorioReportes(base))),
   };
 }

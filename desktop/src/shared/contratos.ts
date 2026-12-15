@@ -14,6 +14,7 @@ import type {
   Venta,
   Devolucion,
   DevolucionListada,
+  EstadisticasPeriodo,
 } from './modelos';
 import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
@@ -321,6 +322,36 @@ export interface ResultadoDevolucion {
 }
 
 /* ------------------------------------------------------------------ */
+/* Estadísticas                                                        */
+/* ------------------------------------------------------------------ */
+
+export const MAXIMO_DIAS_PERIODO = 366;
+
+/** Día local AAAA-MM-DD que existe en el calendario. */
+const fechaLocal = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((texto) => {
+    const [anio, mes, dia] = texto.split('-').map(Number) as [number, number, number];
+    const fecha = new Date(anio, mes - 1, dia);
+    return fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
+  }, 'Fecha inexistente');
+
+export function diasEntre(desde: string, hasta: string): number {
+  const [a1, m1, d1] = desde.split('-').map(Number) as [number, number, number];
+  const [a2, m2, d2] = hasta.split('-').map(Number) as [number, number, number];
+  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86_400_000) + 1;
+}
+
+export const esquemaPeriodo = z
+  .object({ desde: fechaLocal, hasta: fechaLocal })
+  .refine((p) => p.desde <= p.hasta, { message: 'El período empieza después de terminar', path: ['hasta'] })
+  .refine((p) => diasEntre(p.desde, p.hasta) <= MAXIMO_DIAS_PERIODO, {
+    message: `El período puede tener hasta ${MAXIMO_DIAS_PERIODO} días`,
+    path: ['hasta'],
+  });
+
+/* ------------------------------------------------------------------ */
 /* Tipos de salida                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -387,6 +418,7 @@ export interface MapaApi {
   'devoluciones:registrar': { entrada: NuevaDevolucion; salida: ResultadoDevolucion };
   'devoluciones:marcarEntregado': { entrada: { devolucionId: number }; salida: Venta };
   'devoluciones:listar': { entrada: z.input<typeof esquemaListadoDevoluciones>; salida: PaginaDevoluciones };
+  'reportes:periodo': { entrada: z.input<typeof esquemaPeriodo>; salida: EstadisticasPeriodo };
 }
 
 /* ------------------------------------------------------------------ */
@@ -450,6 +482,8 @@ export const CONTRATOS = {
   'devoluciones:marcarEntregado': { entrada: z.object({ devolucionId: id }), acceso: CUALQUIER_SESION },
   // Listado para revisar lo devuelto (por ejemplo, por el empleado): solo el propietario.
   'devoluciones:listar': { entrada: esquemaListadoDevoluciones, acceso: SOLO_PROPIETARIO },
+  // Estadísticas: solo el propietario (matriz de permisos aprobada).
+  'reportes:periodo': { entrada: esquemaPeriodo, acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */
