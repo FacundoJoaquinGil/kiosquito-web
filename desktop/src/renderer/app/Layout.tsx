@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 
 import { DATOS_DEMO } from '../api/fuentes';
+import AvisoDisco from '../features/respaldos/AvisoDisco';
 import Sidebar from './sidebar/Sidebar';
 import './Layout.css';
 
@@ -15,6 +16,7 @@ export default function Layout() {
             Compilación de demostración: se cargaron datos de ejemplo en esta base, usando la propia app.
           </div>
         )}
+        <AvisoDisco />
         <Suspense fallback={null}>
           <Outlet />
         </Suspense>

@@ -1,0 +1,215 @@
+/* Copias de seguridad: Ajustes, restauración y avisos. Usa las piezas de configuracion.css. */
+
+.copias__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.copias__ruta {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.copias__texto {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.copias__estado {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.copias__estado--ok {
+  color: #166534;
+}
+
+.copias__estado--alerta {
+  color: #9a3412;
+}
+
+.copias__botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.copias__tarjeta > .boton {
+  margin-top: auto;
+}
+
+.copias__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.copias__clave {
+  letter-spacing: 0.04em;
+  word-break: break-word;
+}
+
+.copias__historial h3 {
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.copias__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.copias__tabla th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.copias__tabla td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.copias__detalle {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.copias__insignia {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--background-hover);
+  color: var(--text-secondary);
+}
+
+.copias__insignia--ok {
+  background: #e8f7ee;
+  color: #166534;
+}
+
+.copias__insignia--pendiente {
+  background: var(--color-primary-bg);
+  color: #8a3b06;
+}
+
+.copias__insignia--error {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.copias__credenciales summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.copias__credenciales[open] summary {
+  margin-bottom: 16px;
+}
+
+.copias__ficha {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--background-main);
+}
+
+.copias__ficha dt {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.copias__ficha dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.copias__ficha-archivo {
+  grid-column: 1 / -1;
+}
+
+.copias__ficha-archivo dd {
+  font-size: 13px;
+  font-weight: 400;
+  word-break: break-all;
+}
+
+.copias__reinicio {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #e8f7ee;
+  color: #166534;
+  font-size: 14px;
+}
+
+/* Aviso de disco: arriba del contenido, en todas las pantallas. */
+.aviso-disco {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aviso-disco--bajo {
+  background: var(--color-primary-bg);
+  color: #8a3b06;
+}
+
+.aviso-disco--critico {
+  background: #fdecec;
+  color: #b42318;
+}
+
+/* Aviso de copias en Inicio (propietario). */
+.aviso-copias {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.aviso-copias .aviso {
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .copias__ficha {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

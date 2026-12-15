@@ -135,6 +135,15 @@
   margin-top: 4px;
 }
 
+.acceso__botones--separados {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.acceso__volver {
+  align-self: flex-start;
+}
+
 .acceso__enviar {
   width: 100%;
 }

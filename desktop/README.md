@@ -164,6 +164,31 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
   total, por medio de pago y por día.
 - Inicio muestra accesos según el rol; ninguna pantalla muestra cifras fijas.
 
+## Copias de seguridad y restauración (etapa 8)
+
+- Ajustes › Copias de seguridad (propietario): contraseña de las copias (10 caracteres o más) y una clave de
+  recuperación de 28 caracteres que se muestra una sola vez para imprimir. Ninguna de las dos se guarda.
+- Cifrado (`src/main/modules/respaldos/`): cada copia es un archivo `.kqb` cifrado con AES-256-GCM por bloques
+  de 1 MiB. La clave de cada copia sale de un intercambio X25519 con la clave pública del comercio; la privada
+  solo existe envuelta con la contraseña (scrypt, 64 MiB) y con la clave de recuperación (HKDF). La PC puede
+  crear copias sin pedir nada, pero no abrirlas. Copia truncada, reordenada o alterada: no abre.
+- Instantánea en memoria (`db.serialize()`): nunca hay un archivo sin cifrar. Se escribe `.part`, se fuerza al
+  disco, se relee y descifra entera, y recién entonces se renombra.
+- Destino: la carpeta que elija el propietario (pendrive, disco externo). Sin carpeta, quedan en
+  `%APPDATA%\Kiosquito\copias`. Con la carpeta desconectada o llena, la copia queda en `copias\pendientes` y se
+  pasa sola (comprobando el hash) cuando vuelve a aparecer.
+- Automáticas: una por día y al cerrar la caja; se conservan las últimas 7 por carpeta (las reemplazadas quedan
+  en el historial como «Reemplazada»). Las manuales no se borran nunca.
+- Restaurar (propietario, o desde el asistente en una instalación nueva): se elige el `.kqb`, se escribe la
+  contraseña o la clave, se guarda antes una copia de los datos actuales, se descifra a la carpeta de datos, se
+  comprueba (`integrity_check`, versión, identificador de Kiosquito) y la app se reinicia. Al iniciar, la base
+  actual pasa a `kiosquito.db.prev` con su `-wal` y la copia ocupa su lugar; si no abre, vuelve la anterior.
+- Disco: aviso con menos de 1 GB libre (o del doble de la base); con menos de 100 MB no se registran
+  operaciones nuevas (las consultas y las copias siguen). En el clásico, el espacio se consulta a Windows con
+  PowerShell porque Node 16 no tiene `fs.statfs`.
+- Medición (`node scripts/medir-respaldo.mjs 3 300`, base de 3 años con 300 ventas por día, en el contenedor de
+  desarrollo): ver el estado de la etapa 8 en el documento del plan.
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

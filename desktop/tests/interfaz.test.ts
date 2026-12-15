@@ -165,3 +165,23 @@ describe('períodos de las estadísticas', () => {
     expect(diaCorto('2026-01-03')).toMatch(/^sáb 03\/01$/);
   });
 });
+
+describe('copias de seguridad: textos de la pantalla', async () => {
+  const { haceCuanto, tamanoLegible } = await import('../src/renderer/features/respaldos/formato');
+
+  it('tamaños legibles', () => {
+    expect(tamanoLegible(null)).toBe('—');
+    expect(tamanoLegible(300)).toBe('1 KB');
+    expect(tamanoLegible(5 * 1024 * 1024 + 300 * 1024)).toBe('5,3 MB');
+    expect(tamanoLegible(2.5 * 1024 ** 3)).toBe('2,5 GB');
+  });
+
+  it('hace cuánto', () => {
+    const ahora = Date.parse('2026-12-15T12:00:00Z');
+    expect(haceCuanto('2026-12-15T11:59:50Z', ahora)).toBe('recién');
+    expect(haceCuanto('2026-12-15T11:40:00Z', ahora)).toBe('hace 20 min');
+    expect(haceCuanto('2026-12-15T07:00:00Z', ahora)).toBe('hace 5 h');
+    expect(haceCuanto('2026-12-14T10:00:00Z', ahora)).toBe('hace 1 día');
+    expect(haceCuanto('2026-12-10T12:00:00Z', ahora)).toBe('hace 5 días');
+  });
+});

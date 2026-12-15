@@ -10,6 +10,7 @@ import { llamar, mensajeDeError } from '../../api/llamar';
 import { useSesion } from '../../app/sesion/contexto';
 import flecha from '../../assets/iconos/flecha.svg';
 import { Aviso, Campo, CampoContrasena } from '../../ui/Formulario';
+import RestaurarCopia from '../respaldos/RestaurarCopia';
 import MarcoAcceso from './MarcoAcceso';
 import TarjetaCodigo from './TarjetaCodigo';
 import { sinErrores, validarComercio, validarNuevaContrasena, type ErroresComercio, type ErroresContrasena } from './validar';
@@ -47,6 +48,7 @@ export default function AsistenteInicial() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [codigo, setCodigo] = useState<string | null>(null);
+  const [restaurando, setRestaurando] = useState(false);
 
   function cambiarComercio(campo: keyof DatosComercioEntrada, valor: string) {
     setComercio((actual) => ({ ...actual, [campo]: valor }));
@@ -94,6 +96,26 @@ export default function AsistenteInicial() {
     } finally {
       setEnviando(false);
     }
+  }
+
+  if (restaurando) {
+    return (
+      <MarcoAcceso ancho="amplio">
+        <div className="acceso__formulario">
+          <header className="acceso__encabezado">
+            <h1>Restaurar una copia</h1>
+            <p>
+              Si ya usabas Kiosquito en otra computadora, recuperá todos los datos desde una copia de seguridad (por ejemplo,
+              del pendrive). Vas a necesitar la contraseña de las copias o la clave de recuperación impresa.
+            </p>
+          </header>
+          <RestaurarCopia enAsistente />
+          <button type="button" className="boton boton--enlace acceso__volver" onClick={() => setRestaurando(false)}>
+            Volver y configurar un comercio nuevo
+          </button>
+        </div>
+      </MarcoAcceso>
+    );
   }
 
   return (
@@ -167,7 +189,10 @@ export default function AsistenteInicial() {
               />
             </div>
           </div>
-          <div className="acceso__botones">
+          <div className="acceso__botones acceso__botones--separados">
+            <button type="button" className="boton boton--enlace" onClick={() => setRestaurando(true)}>
+              ¿Ya usabas Kiosquito? Restaurar una copia
+            </button>
             <button type="submit" className="boton boton--primario">
               <span>Siguiente</span>
               <img className="boton__flecha" src={flecha} alt="" />

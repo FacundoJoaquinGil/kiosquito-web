@@ -8,6 +8,7 @@ import { useSesion } from '../../app/sesion/contexto';
 import agregarProducto from '../../assets/iconos/agregar-producto.svg';
 import flecha from '../../assets/iconos/flecha.svg';
 import registrarVenta from '../../assets/iconos/registrar-venta.svg';
+import AvisoCopias from '../respaldos/AvisoCopias';
 import StockBajo from './StockBajo';
 import UltimasVentas from './UltimasVentas';
 import './PanelControl.css';
@@ -47,6 +48,8 @@ export default function PaginaPanel() {
         </h2>
         <p className="welcome-date">{fechaDeHoy()}</p>
       </section>
+
+      {perfil.rol === 'OWNER' && <AvisoCopias />}
 
       <section className="quick-actions">
         <h2 className="section-title">Acciones rápidas</h2>

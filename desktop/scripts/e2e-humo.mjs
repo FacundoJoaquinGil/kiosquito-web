@@ -11,7 +11,7 @@
  *      informar cierre normal.
  */
 import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -40,7 +40,11 @@ if (clasico) {
   writeFileSync(join(carpetaApp, 'package.json'), JSON.stringify({ name: 'kiosquito-e2e', main: 'dist/main/index.cjs' }));
 }
 const datos = mkdtempSync(join(tmpdir(), 'kiosquito-e2e-'));
+/** Hace de pendrive: el diálogo de Windows no se puede manejar desde la prueba (ver elegirCarpeta en el proceso principal). */
+const pendrive = mkdtempSync(join(tmpdir(), 'kiosquito-e2e-pendrive-'));
 const PUERTO = 9333;
+/** Clave de recuperación de las copias que se "imprimió" en la primera apertura. */
+let claveCopias = null;
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -91,9 +95,22 @@ function clienteCdp(url) {
   return { enviar, evaluar, cerrar: () => ws.close() };
 }
 
+/**
+ * @param modo true: recorrido completo con capturas; false: solo abrir y leer;
+ *             'restaurar': ingresar y restaurar la copia del pendrive; 'restaurada': ingresar y leer los datos.
+ */
 async function abrirYLeer(capturar, textoInicial) {
+  const modo = capturar;
+  capturar = capturar === true;
   const app = spawn(ejecutable, [carpetaApp, `--remote-debugging-port=${PUERTO}`, '--no-sandbox'], {
-    env: { ...process.env, KIOSQUITO_DATOS: datos, KIOSQUITO_URL_DEV: undefined },
+    env: {
+      ...process.env,
+      KIOSQUITO_DATOS: datos,
+      KIOSQUITO_URL_DEV: undefined,
+      KIOSQUITO_E2E_CARPETA: pendrive,
+      KIOSQUITO_E2E_ARCHIVO: pendrive,
+      KIOSQUITO_SIN_REINICIO: '1',
+    },
     stdio: 'inherit',
   });
   const termino = new Promise((resolve) => app.on('exit', resolve));
@@ -113,28 +130,42 @@ async function abrirYLeer(capturar, textoInicial) {
     const texto = await esperarTexto(textoInicial);
     const pantallas = {};
     const ipcEmpleado = {};
+    mkdirSync(carpetaCapturas, { recursive: true });
+    const tomarCaptura = async (nombre) => {
+      await esperar(300);
+      const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
+      if (captura.result) writeFileSync(join(carpetaCapturas, `${nombre}.png`), Buffer.from(captura.result.data, 'base64'));
+    };
+    const pasos = async (lista) => {
+      for (const [nombre, accion, buscado] of lista) {
+        await cdp.evaluar(`(async () => { ${AYUDAS_DOM} ${accion} })()`);
+        const contenido = await esperarTexto(buscado);
+        pantallas[nombre] = contenido.includes(buscado);
+        await tomarCaptura(nombre);
+      }
+    };
+    if (modo === 'restaurar') {
+      // La clave impresa se escribe a mano: en minúsculas y con espacios en lugar de guiones.
+      const clave = JSON.stringify(claveCopias.toLowerCase().replace(/-/g, ' '));
+      await pasos(PASOS_RESTAURAR.map(([nombre, accion, buscado]) => [nombre, accion.replace('__CLAVE__', clave), buscado]));
+      // La app se cierra sola para reiniciarse con la copia.
+      cdp.cerrar();
+      pantallas.cerroSola = await Promise.race([termino.then(() => true), esperar(15000).then(() => false)]);
+      return { pantallas };
+    }
+    if (modo === 'restaurada') {
+      await pasos(PASOS_INGRESO_PROPIETARIO);
+      pantallas.productos = (await cdp.evaluar('window.kiosquito.productos.listar()'))?.datos?.map((p) => p.nombre);
+      pantallas.respaldos = (await cdp.evaluar('window.kiosquito.respaldos.estado()'))?.datos;
+    }
     if (capturar) {
-      mkdirSync(carpetaCapturas, { recursive: true });
-      const capturar = async (nombre) => {
-        await esperar(300);
-        const captura = await cdp.enviar('Page.captureScreenshot', { format: 'png' });
-        writeFileSync(join(carpetaCapturas, `${nombre}.png`), Buffer.from(captura.result.data, 'base64'));
-      };
-      const pasos = async (lista) => {
-        for (const [nombre, accion, buscado] of lista) {
-          await cdp.evaluar(`(async () => { ${AYUDAS_DOM} ${accion} })()`);
-          const contenido = await esperarTexto(buscado);
-          pantallas[nombre] = contenido.includes(buscado);
-          await capturar(nombre);
-        }
-      };
-      await capturar('asistente-inicio');
+      await tomarCaptura('asistente-inicio');
       await pasos(PASOS_ASISTENTE);
       for (const [ruta, buscado] of PANTALLAS) {
         await cdp.evaluar(`location.hash = '#/${ruta}'`);
         const contenido = await esperarTexto(buscado);
         pantallas[ruta] = contenido.includes(buscado);
-        await capturar(ruta);
+        await tomarCaptura(ruta);
       }
       if (demo) await pasos(PASOS_DEMO);
       else {
@@ -176,6 +207,8 @@ async function abrirYLeer(capturar, textoInicial) {
         );
       }
       ipcEmpleado.listarDevoluciones = await cdp.evaluar('window.kiosquito.devoluciones.listar({})');
+      ipcEmpleado.crearCopia = await cdp.evaluar('window.kiosquito.respaldos.crear()');
+      ipcEmpleado.restaurarCopia = await cdp.evaluar("window.kiosquito.respaldos.restaurar({ credencial: 'cualquiera' })");
       if (!demo) {
         await pasos(PASOS_CAJA_EMPLEADO);
         pantallas.cajaEmpleado = await cdp.evaluar("!document.body.innerText.includes('Historial de cierres')");
@@ -195,6 +228,16 @@ async function abrirYLeer(capturar, textoInicial) {
           "(() => { const d = new Date(); const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return window.kiosquito.reportes.periodo({ desde: t, hasta: t }); })()",
         );
         pantallas.estadisticas = hoy?.datos;
+        await pasos(PASOS_COPIAS);
+        pantallas.claveCopias = await cdp.evaluar('window.__claveCopias');
+        pantallas.archivosPendrive = readdirSync(pendrive).filter((n) => n.endsWith('.kqb'));
+        pantallas.copiaCifrada = pantallas.archivosPendrive.every((n) => !readFileSync(join(pendrive, n)).includes('Alfajor triple'));
+        // Algo hecho después de la copia: al restaurar tiene que desaparecer.
+        pantallas.despuesDeLaCopia = (
+          await cdp.evaluar(
+            "window.kiosquito.productos.crear({ nombre: 'Agregado después de la copia', codigo: '', descripcion: '', categoriaId: null, unidadVenta: 'UNIDAD', precioCentavos: 100, stockMinimoMilesimas: null, stockInicialMilesimas: 0 })",
+          )
+        )?.ok;
       }
     }
     const info = await cdp.evaluar('window.kiosquito.sistema.info()');
@@ -227,6 +270,9 @@ const CONTRASENA_EMPLEADO = 'caja1';
 
 /** Asistente inicial: validación, datos del comercio, contraseñas y código. */
 const PASOS_ASISTENTE = [
+  // Etapa 8: desde el asistente también se puede restaurar una copia (instalación nueva).
+  ['asistente-restaurar', "await clicTexto('button', '¿Ya usabas Kiosquito? Restaurar una copia');", 'Elegí el archivo'],
+  ['asistente-volver', "await clicTexto('button', 'Volver y configurar un comercio nuevo');", 'Configuremos tu comercio'],
   ['asistente-validacion', "await clic('.acceso__formulario button[type=submit]');", 'Escribí el nombre del comercio'],
   [
     'asistente-contrasenas',
@@ -274,6 +320,45 @@ const PASOS_CAJA_EMPLEADO = [
 const PASOS_REVISION = [
   ['admin-devoluciones-empleado', "await escape(); location.hash = '#/admin'; await esperarMs(700);", 'Se marcó de más'],
   ['admin-estadisticas-semana', "await clicTexto('.estadisticas__periodos button', 'Últimos 7 días'); await esperarMs(500);", 'Por día'],
+];
+
+/** Copias de seguridad (etapa 8): activar, guardar la clave, elegir el pendrive y hacer una copia. */
+const COPIAS = 'section[aria-label="Copias de seguridad"]';
+const CONTRASENA_COPIAS = 'copias-del-sol-2026';
+const VER_COPIAS = `document.querySelector('${COPIAS}').scrollIntoView({ block: 'start' });`;
+const VER_RESTAURAR = "document.querySelector('section[aria-label=\"Restaurar una copia\"]').scrollIntoView({ block: 'start' });";
+const PASOS_COPIAS = [
+  ['copias-sin-configurar', `await escape(); location.hash = '#/configuracion'; await esperarMs(700); ${VER_COPIAS}`, 'Activar copias de seguridad'],
+  [
+    'copias-clave',
+    `await escribirEn('${COPIAS} input', 0, '${CONTRASENA_COPIAS}'); await escribirEn('${COPIAS} input', 1, '${CONTRASENA_COPIAS}'); await clicTexto('${COPIAS} button', 'Activar copias de seguridad'); await esperarMs(2000); window.__claveCopias = document.querySelector('[data-prueba=clave-copias]')?.textContent; ${VER_COPIAS}`,
+    'ni siquiera el soporte',
+  ],
+  [
+    'copias-pendrive',
+    `await clic('${COPIAS} .casilla input'); await clicTexto('${COPIAS} button', 'Continuar'); await esperarMs(600); await clicTexto('${COPIAS} button', 'Elegir pendrive o carpeta…'); await esperarMs(600); ${VER_COPIAS}`,
+    'Conectada',
+  ],
+  ['copias-manual', `await clicTexto('${COPIAS} button', 'Hacer una copia ahora'); await esperarMs(2500); ${VER_COPIAS}`, 'Copia hecha y comprobada'],
+];
+
+/** Tercera apertura: el propietario restaura la copia con la clave de recuperación impresa. */
+const PASOS_INGRESO_PROPIETARIO = [
+  ['ingreso-propietario', "await clicTexto('.roles__nombre', 'Propietario'); await escribir('input[name=contrasena]', 'recuperada-2026'); await clic('.acceso__enviar'); await esperarMs(600);", 'Nueva venta'],
+];
+const PASOS_RESTAURAR = [
+  ...PASOS_INGRESO_PROPIETARIO,
+  ['restaurar-elegir', "location.hash = '#/configuracion'; await esperarMs(700); await clicTexto('button', 'Elegir copia…'); await esperarMs(800); " + VER_RESTAURAR, 'Copia del'],
+  [
+    'restaurar-clave-incorrecta',
+    "await escribir('input[name=credencial-copia]', 'no-es-la-clave'); [...document.querySelectorAll('.casilla')].find((c) => c.textContent.includes('Entiendo'))?.querySelector('input')?.click(); await esperarMs(150); await clicTexto('button', 'Restaurar esta copia'); await esperarMs(2500); " + VER_RESTAURAR,
+    'no corresponden a esta copia',
+  ],
+  [
+    'restaurar-reiniciando',
+    "await escribir('input[name=credencial-copia]', __CLAVE__); await clicTexto('button', 'Restaurar esta copia'); for (let i = 0; i < 80 && !document.body.innerText.includes('se está reiniciando'); i++) await esperarMs(100); " + VER_RESTAURAR,
+    'Kiosquito se está reiniciando',
+  ],
 ];
 
 /** El empleado consulta el stock y registra un ingreso, sin acciones del propietario. */
@@ -458,6 +543,12 @@ try {
       `más vendidos, netos de devoluciones: queso 0,25 kg y 2 alfajores (${JSON.stringify(est?.masVendidos?.map((p) => p.nombre))})`,
     );
     verificar(est?.caja?.cierres === 1 && est?.caja?.faltantesCentavos === 662450, 'estadísticas de caja: un cierre con faltante de $ 6.624,50');
+    for (const [nombre] of PASOS_COPIAS) verificar(primera.pantallas[nombre] === true, `copias: ${nombre}`);
+    claveCopias = primera.pantallas.claveCopias;
+    verificar(/^([0-9A-Z]{4}-){6}[0-9A-Z]{4}$/.test(claveCopias ?? ''), 'se mostró la clave de recuperación de las copias');
+    verificar(primera.pantallas.archivosPendrive?.length === 1, `la copia quedó en el pendrive (${primera.pantallas.archivosPendrive})`);
+    verificar(primera.pantallas.copiaCifrada === true, 'la copia está cifrada: no se lee ningún dato del comercio');
+    verificar(primera.pantallas.despuesDeLaCopia === true, 'se cargó un producto después de la copia');
     for (const [nombre] of PASOS_STOCK_EMPLEADO) verificar(primera.pantallas[nombre] === true, `stock como empleado: ${nombre}`);
     verificar(primera.pantallas.stockEmpleado === true, 'el empleado no ve alta, ajuste ni baja de productos');
   }
@@ -481,10 +572,33 @@ try {
   verificar(segunda.info?.datos.base.cierreAnteriorLimpio === true, 'el cierre anterior se registró como normal');
   verificar(segunda.info?.datos.arranqueMs > 0, `tiempo de inicio medido: ${segunda.info?.datos.arranqueMs} ms`);
 
+  if (!demo) {
+    console.log('Tercera apertura: restaurar la copia');
+    const tercera = await abrirYLeer('restaurar', 'Quién va a usar');
+    for (const [nombre] of PASOS_RESTAURAR) verificar(tercera.pantallas[nombre] === true, `restauración: ${nombre}`);
+    verificar(tercera.pantallas.cerroSola === true, 'con la copia lista, la aplicación se cerró sola para reiniciarse');
+
+    console.log('Cuarta apertura: datos de la copia');
+    const cuarta = await abrirYLeer('restaurada', 'Quién va a usar');
+    verificar(cuarta.pantallas['ingreso-propietario'] === true, 'después de restaurar se ingresa con la contraseña que tenía la copia');
+    verificar(
+      cuarta.pantallas.productos?.includes('Alfajor triple') && !cuarta.pantallas.productos?.includes('Agregado después de la copia'),
+      `los datos son los de la copia: está el alfajor y no lo cargado después (${cuarta.pantallas.productos})`,
+    );
+    verificar(cuarta.pantallas.respaldos?.restauracion?.archivo?.endsWith('.kqb'), 'Ajustes informa desde qué copia se restauró');
+    verificar(
+      cuarta.pantallas.respaldos?.ultimas?.some((c) => c.tipo === 'PREVIO_RESTAURACION') ||
+        readdirSync(pendrive).some((n) => n.includes('antes-de-restaurar')),
+      'antes de restaurar se guardó una copia de los datos que había',
+    );
+    verificar(cuarta.info?.datos.base.cierreAnteriorLimpio === true, 'la base restaurada abre sin aviso de cierre inesperado');
+  }
+
   console.log(`\nPrueba de punta a punta: OK · Electron ${segunda.info.datos.versiones.electron} · SQLite ${segunda.info.datos.versiones.sqlite}`);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
 } finally {
   rmSync(datos, { recursive: true, force: true });
+  rmSync(pendrive, { recursive: true, force: true });
 }
