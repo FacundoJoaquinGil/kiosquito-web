@@ -85,6 +85,15 @@ jobs:
         env:
           KIOSQUITO_URL_LICENCIAS: ${{ vars.KIOSQUITO_URL_LICENCIAS }}
           KIOSQUITO_CLAVE_PUBLICA_LICENCIAS: ${{ vars.KIOSQUITO_CLAVE_PUBLICA_LICENCIAS }}
+          # Actualizaciones: carpeta pública (por defecto, <licencias>/actualizaciones) y clave de su firma.
+          KIOSQUITO_URL_ACTUALIZACIONES: ${{ vars.KIOSQUITO_URL_ACTUALIZACIONES }}
+          KIOSQUITO_CLAVE_PUBLICA_ACTUALIZACIONES: ${{ vars.KIOSQUITO_CLAVE_PUBLICA_ACTUALIZACIONES }}
+          # Firma de código (Authenticode): si el repositorio tiene el certificado como secreto, se firma.
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      - name: Instalar, abrir, actualizar encima y desinstalar (los datos quedan)
+        shell: pwsh
+        run: ./scripts/probar-instalador.ps1 -Instalador (Get-ChildItem release/${{ matrix.variante }}-${{ matrix.arch }}/*.exe | Select-Object -First 1).FullName
       - uses: actions/upload-artifact@v4
         with:
           name: Kiosquito-${{ matrix.variante }}-${{ matrix.arch }}

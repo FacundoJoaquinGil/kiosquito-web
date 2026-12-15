@@ -5,6 +5,7 @@
  */
 import { Link } from 'react-router-dom';
 
+import SeccionActualizaciones from '../actualizaciones/SeccionActualizaciones';
 import SeccionLicencia from '../licencia/SeccionLicencia';
 import RestaurarCopia from '../respaldos/RestaurarCopia';
 import SeccionCopias from '../respaldos/SeccionCopias';
@@ -37,6 +38,7 @@ export default function PaginaConfiguracion() {
         >
           <RestaurarCopia />
         </Seccion>
+        <SeccionActualizaciones />
         <SeccionContrasenas />
         <SeccionCodigo />
       </div>

@@ -1,0 +1,86 @@
+.actualizaciones__estado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.actualizaciones__estado > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.actualizaciones__estado strong {
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.actualizaciones__nueva {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--background-main);
+}
+
+.actualizaciones__nueva h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.actualizaciones__nueva h3 span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.actualizaciones__notas {
+  white-space: pre-wrap;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.actualizaciones__progreso {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--background-hover);
+  overflow: hidden;
+}
+
+.actualizaciones__progreso > div {
+  height: 100%;
+  background: var(--color-primary-bg);
+  border-right: 2px solid var(--color-primary, #fa7317);
+  transition: width 0.3s;
+}
+
+.actualizaciones__progreso > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.actualizaciones__confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  font-size: 14px;
+}

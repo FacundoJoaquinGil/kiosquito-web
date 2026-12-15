@@ -209,6 +209,40 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
   (desarrollo y pruebas) se confía además en la clave de desarrollo de `tests/fijas`, y se pueden usar
   `KIOSQUITO_URL_LICENCIAS` y `KIOSQUITO_HUELLA` al ejecutar.
 
+## Actualizaciones e instalador (etapa 10)
+
+- **Nunca se instala nada sin el propietario.** La app solo busca (3 minutos después de abrir y cada
+  6 horas, si hay Internet). En Ajustes › Actualizaciones el propietario ve las novedades, descarga e
+  instala; Inicio le avisa si hay una versión nueva.
+- **Firma propia, además de HTTPS.** Cada versión publica un manifiesto por instalador
+  (`moderno-x64.json`, `clasico-x64.json`, `clasico-ia32.json`) firmado con Ed25519 con una clave de
+  actualizaciones **distinta** de la de licencias. La app rechaza un manifiesto sin firma válida, de
+  otra variante o alterado; descarga a `.part`, comprueba tamaño y SHA-512, y lo vuelve a comprobar
+  justo antes de ejecutarlo.
+- **Instalar:** primero una copia de los datos (cifrada si hay copias configuradas; si no, interna). Si
+  la copia falla, no se instala. Después se lanza el instalador en silencio (`/S --updated --force-run`),
+  Kiosquito se cierra y el instalador lo vuelve a abrir. El inicio siguiente informa si se actualizó o
+  si la instalación no terminó (sigue la versión anterior, con todos los datos).
+- **Vuelta atrás:** se conservan el instalador de la versión actual y el de la anterior
+  (`actualizaciones/`, fuera de la base). Si la versión nueva no puede preparar los datos (las
+  migraciones se revierten solas y antes queda una copia), al abrir ofrece volver a la anterior sin
+  Internet. La primera actualización desde una instalación manual no tiene instalador anterior.
+- **Publicar:** `node scripts/claves-actualizaciones.mjs` (una vez; la privada es secreta), después
+  `npm run empaquetar` de las tres variantes y
+  `KIOSQUITO_CLAVE_PRIVADA_ACTUALIZACIONES=… node scripts/publicar-actualizacion.mjs --notas "…"`. El
+  contenido de `publicacion/` se sube a `CARPETA_ACTUALIZACIONES` del servidor de licencias, que lo sirve
+  en `/actualizaciones`.
+- **Instalador:** NSIS por usuario (sin permisos de administrador), con nombres estables
+  `Kiosquito-<versión>-<variante>-<arch>.exe`. **Desinstalar no borra los datos** (`%APPDATA%\Kiosquito`:
+  base, copias, licencia). La CI de Windows instala cada variante, la abre, instala encima como una
+  actualización y desinstala, comprobando que los datos quedan (`scripts/probar-instalador.ps1`).
+- **Firma de código (Authenticode):** si el repositorio tiene los secretos `CSC_LINK` y
+  `CSC_KEY_PASSWORD` (certificado de firma de código), los instaladores salen firmados. Sin certificado,
+  Windows SmartScreen muestra una advertencia al instalar; las actualizaciones igual están protegidas por
+  la firma Ed25519 del manifiesto.
+- Compilación: `KIOSQUITO_URL_ACTUALIZACIONES` (opcional) y `KIOSQUITO_CLAVE_PUBLICA_ACTUALIZACIONES`.
+  Sin empaquetar se confía además en la clave de desarrollo de `tests/fijas`.
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

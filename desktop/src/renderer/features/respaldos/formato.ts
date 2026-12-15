@@ -22,6 +22,7 @@ export const NOMBRES_TIPO: Record<TipoRespaldo, string> = {
   MANUAL: 'Manual',
   AUTOMATICO: 'Automática',
   PREVIO_RESTAURACION: 'Antes de restaurar',
+  PREVIO_ACTUALIZACION: 'Antes de actualizar',
 };
 
 export const NOMBRES_ESTADO: Record<EstadoRespaldo, string> = {

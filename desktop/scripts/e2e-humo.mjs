@@ -11,7 +11,7 @@
  *      informar cierre normal.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -55,6 +55,33 @@ const PUERTO_LICENCIAS = 9344;
 const URL_LICENCIAS = `http://127.0.0.1:${PUERTO_LICENCIAS}`;
 const ADMIN = { usuario: 'e2e', contrasena: 'panel-e2e-2026-largo' };
 const TOKEN_EMISION = randomBytes(32).toString('base64url');
+// Actualizaciones publicadas (etapa 10): un "instalador" falso de la versión 9.9.9 firmado con la
+// clave de DESARROLLO de actualizaciones. En Linux no se ejecuta: la app deja una marca (KIOSQUITO_SIN_INSTALAR).
+const carpetaActualizaciones = mkdtempSync(join(tmpdir(), 'kiosquito-e2e-act-'));
+const VARIANTE = clasico ? 'clasico' : 'moderno';
+const instaladorFalso = Buffer.concat([Buffer.from('MZ'), randomBytes(400_000)]);
+const ARCHIVO_ACTUALIZACION = `Kiosquito-9.9.9-${VARIANTE}-${process.arch}.exe`;
+writeFileSync(join(carpetaActualizaciones, ARCHIVO_ACTUALIZACION), instaladorFalso);
+{
+  const { cargarClavePrivada, firmar } = await import('./firmar.mjs');
+  const clave = cargarClavePrivada(readFileSync(join(raiz, 'tests', 'fijas', 'actualizaciones-desarrollo.pem'), 'utf8'));
+  const manifiesto = firmar(
+    {
+      tipo: 'ACTUALIZACION',
+      version: '9.9.9',
+      variante: VARIANTE,
+      arch: process.arch,
+      archivo: ARCHIVO_ACTUALIZACION,
+      tamano: instaladorFalso.length,
+      sha512: createHash('sha512').update(instaladorFalso).digest('base64'),
+      notas: 'Versión de prueba de punta a punta.\nMejoras en la caja.',
+      publicada: new Date().toISOString(),
+    },
+    clave,
+  );
+  writeFileSync(join(carpetaActualizaciones, `${VARIANTE}-${process.arch}.json`), JSON.stringify({ manifiesto }));
+}
+
 const entornoLicencias = {
   ...process.env,
   PORT: String(PUERTO_LICENCIAS),
@@ -62,6 +89,7 @@ const entornoLicencias = {
   CLAVE_PRIVADA: Buffer.from(readFileSync(join(raiz, 'tests', 'fijas', 'licencias-desarrollo.pem'))).toString('base64'),
   SECRETO_PANEL: randomBytes(32).toString('base64url'),
   TOKEN_EMISION,
+  CARPETA_ACTUALIZACIONES: carpetaActualizaciones,
 };
 const crearAdmin = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/admin.ts', 'crear', ADMIN.usuario], {
   cwd: carpetaLicencias,
@@ -154,6 +182,7 @@ async function abrirYLeer(capturar, textoInicial) {
       KIOSQUITO_SIN_REINICIO: '1',
       KIOSQUITO_URL_LICENCIAS: URL_LICENCIAS,
       KIOSQUITO_HUELLA: 'pc-e2e',
+      KIOSQUITO_SIN_INSTALAR: '1',
     },
     stdio: 'inherit',
   });
@@ -188,6 +217,12 @@ async function abrirYLeer(capturar, textoInicial) {
         await tomarCaptura(nombre);
       }
     };
+    if (modo === 'actualizar') {
+      await pasos(PASOS_ACTUALIZAR);
+      cdp.cerrar();
+      pantallas.cerroSola = await Promise.race([termino.then(() => true), esperar(15000).then(() => false)]);
+      return { pantallas };
+    }
     if (modo === 'restaurar') {
       // La clave impresa se escribe a mano: en minúsculas y con espacios en lugar de guiones.
       const clave = JSON.stringify(claveCopias.toLowerCase().replace(/-/g, ' '));
@@ -404,6 +439,28 @@ const PASOS_REVISION = [
 const COPIAS = 'section[aria-label="Copias de seguridad"]';
 const CONTRASENA_COPIAS = 'copias-del-sol-2026';
 const VER_COPIAS = `document.querySelector('${COPIAS}').scrollIntoView({ block: 'start' });`;
+const VER_ACTUALIZACIONES = "document.querySelector('section[aria-label=Actualizaciones]').scrollIntoView({ block: 'start' });";
+/** Quinta apertura: el propietario busca, descarga e instala una actualización (con copia previa). */
+const PASOS_ACTUALIZAR = [
+  [
+    'ingreso-propietario',
+    "await clicTexto('.roles__nombre', 'Propietario'); await escribir('input[name=contrasena]', 'recuperada-2026'); await clic('.acceso__enviar'); await esperarMs(600);",
+    'Nueva venta',
+  ],
+  [
+    'actualizacion-disponible',
+    `location.hash = '#/configuracion'; await esperarMs(700); ${'${VER}'} await clicTexto('button', 'Buscar actualizaciones'); await esperarMs(1000); ${'${VER}'}`,
+    'Versión 9.9.9',
+  ],
+  ['actualizacion-descargada', `await clicTexto('button', 'Descargar'); await esperarMs(2500); ${'${VER}'}`, 'Instalar ahora'],
+  ['actualizacion-confirmar', `await clicTexto('button', 'Instalar ahora'); await esperarMs(300); ${'${VER}'}`, 'Hacer la copia e instalar'],
+  [
+    'actualizacion-instalando',
+    `await clicTexto('button', 'Hacer la copia e instalar'); for (let i = 0; i < 80 && !document.body.innerText.includes('se va a cerrar'); i++) await esperarMs(100); ${'${VER}'}`,
+    'se va a cerrar',
+  ],
+].map(([n, a, b]) => [n, a.replaceAll('${VER}', VER_ACTUALIZACIONES), b]);
+
 const VER_RESTAURAR = "document.querySelector('section[aria-label=\"Restaurar una copia\"]').scrollIntoView({ block: 'start' });";
 const PASOS_COPIAS = [
   ['copias-sin-configurar', `await escape(); location.hash = '#/configuracion'; await esperarMs(700); ${VER_COPIAS}`, 'Activar copias de seguridad'],
@@ -700,6 +757,18 @@ try {
     for (const [nombre] of PASOS_BAJA) verificar(cuarta.pantallas[nombre] === true, `licencia dada de baja: ${nombre}`);
     verificar(cuarta.pantallas.ventaEnConsulta?.error?.codigo === 'SIN_LICENCIA', 'en modo consulta no se registran operaciones nuevas');
     verificar(cuarta.pantallas.listarEnConsulta === true, 'en modo consulta se pueden ver los datos');
+
+    console.log('Quinta apertura: actualizar');
+    const quinta = await abrirYLeer('actualizar', 'Quién va a usar');
+    for (const [nombre] of PASOS_ACTUALIZAR) verificar(quinta.pantallas[nombre] === true, `actualización: ${nombre}`);
+    verificar(quinta.pantallas.cerroSola === true, 'para instalar, Kiosquito se cerró solo');
+    const descargado = join(datos, 'actualizaciones', ARCHIVO_ACTUALIZACION);
+    verificar(readFileSync(descargado).equals(instaladorFalso), 'el instalador descargado es idéntico al publicado');
+    verificar(
+      readFileSync(`${descargado}.ejecutado`, 'utf8') === '/S --updated --force-run',
+      'se lanzó el instalador en modo silencioso, con reapertura al terminar',
+    );
+    verificar(readdirSync(pendrive).some((n) => n.includes('antes-de-actualizar')), 'antes de instalar se hizo una copia cifrada de los datos');
   }
 
   console.log(`\nPrueba de punta a punta: OK · Electron ${segunda.info.datos.versiones.electron} · SQLite ${segunda.info.datos.versiones.sqlite}`);
@@ -709,6 +778,7 @@ try {
 } finally {
   rmSync(datos, { recursive: true, force: true });
   rmSync(pendrive, { recursive: true, force: true });
+  rmSync(carpetaActualizaciones, { recursive: true, force: true });
   servidorLicencias.kill('SIGTERM');
   await new Promise((r) => servidorLicencias.on('exit', r));
   postgres.detener();

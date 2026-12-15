@@ -8,6 +8,7 @@ import { useSesion } from '../../app/sesion/contexto';
 import agregarProducto from '../../assets/iconos/agregar-producto.svg';
 import flecha from '../../assets/iconos/flecha.svg';
 import registrarVenta from '../../assets/iconos/registrar-venta.svg';
+import AvisoActualizacion from '../actualizaciones/AvisoActualizacion';
 import AvisoCopias from '../respaldos/AvisoCopias';
 import StockBajo from './StockBajo';
 import UltimasVentas from './UltimasVentas';
@@ -49,6 +50,7 @@ export default function PaginaPanel() {
         <p className="welcome-date">{fechaDeHoy()}</p>
       </section>
 
+      {perfil.rol === 'OWNER' && <AvisoActualizacion />}
       {perfil.rol === 'OWNER' && <AvisoCopias />}
 
       <section className="quick-actions">
