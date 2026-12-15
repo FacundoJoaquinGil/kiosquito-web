@@ -152,3 +152,16 @@ describe('lector de códigos y teclado de la venta', () => {
     expect(disponibleParaAgregar(lineas, lista[0]!)).toBe(8000);
   });
 });
+
+describe('períodos de las estadísticas', () => {
+  it('calcula los rangos rápidos a partir de hoy', async () => {
+    const { rangoDePeriodo, diaCorto } = await import('../src/renderer/features/administracion/periodos');
+    const hoy = new Date(2026, 0, 3, 15); // sábado 3 de enero de 2026
+    expect(rangoDePeriodo('Hoy', hoy)).toEqual({ desde: '2026-01-03', hasta: '2026-01-03' });
+    expect(rangoDePeriodo('Ayer', hoy)).toEqual({ desde: '2026-01-02', hasta: '2026-01-02' });
+    expect(rangoDePeriodo('Últimos 7 días', hoy)).toEqual({ desde: '2025-12-28', hasta: '2026-01-03' });
+    expect(rangoDePeriodo('Este mes', hoy)).toEqual({ desde: '2026-01-01', hasta: '2026-01-03' });
+    expect(rangoDePeriodo('Mes anterior', hoy)).toEqual({ desde: '2025-12-01', hasta: '2025-12-31' });
+    expect(diaCorto('2026-01-03')).toMatch(/^sáb 03\/01$/);
+  });
+});

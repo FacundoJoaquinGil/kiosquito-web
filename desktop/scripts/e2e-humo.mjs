@@ -189,7 +189,13 @@ async function abrirYLeer(capturar, textoInicial) {
         "window.kiosquito.comercio.configurar({ comercio: { nombre: 'X', propietario: 'Y', cuit: '', direccion: '', telefono: '' }, contrasenaPropietario: 'otra-clave-1', contrasenaEmpleado: '5555' })",
       );
       await pasos(PASOS_RECUPERACION);
-      if (!demo) await pasos(PASOS_REVISION);
+      if (!demo) {
+        await pasos(PASOS_REVISION);
+        const hoy = await cdp.evaluar(
+          "(() => { const d = new Date(); const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return window.kiosquito.reportes.periodo({ desde: t, hasta: t }); })()",
+        );
+        pantallas.estadisticas = hoy?.datos;
+      }
     }
     const info = await cdp.evaluar('window.kiosquito.sistema.info()');
     const nodeExpuesto = await cdp.evaluar("typeof require !== 'undefined' || typeof process !== 'undefined'");
@@ -211,7 +217,7 @@ const PANTALLAS = [
   ['stock', 'Productos registrados'],
   ['registro', 'Registro del día'],
   ['caja', 'Solo efectivo'],
-  ['admin', 'Ingresos del día'],
+  ['admin', 'Ticket promedio'],
   ['diagnostico', 'Versión del esquema'],
   ['configuracion', 'Código de recuperación'],
 ];
@@ -265,7 +271,10 @@ const PASOS_CAJA_EMPLEADO = [
 ];
 
 /** El propietario revisa lo que devolvió el empleado. */
-const PASOS_REVISION = [['admin-devoluciones-empleado', "await escape(); location.hash = '#/admin'; await esperarMs(700);", 'Se marcó de más']];
+const PASOS_REVISION = [
+  ['admin-devoluciones-empleado', "await escape(); location.hash = '#/admin'; await esperarMs(700);", 'Se marcó de más'],
+  ['admin-estadisticas-semana', "await clicTexto('.estadisticas__periodos button', 'Últimos 7 días'); await esperarMs(500);", 'Por día'],
+];
 
 /** El empleado consulta el stock y registra un ingreso, sin acciones del propietario. */
 const PASOS_STOCK_EMPLEADO = [
@@ -437,6 +446,18 @@ try {
     verificar(primera.pantallas.cajaEmpleado === true, 'el empleado no ve el historial de cierres');
     verificar(primera.pantallas.sinBotonesVentaAnterior === true, 'el empleado no ve cancelar ni devolver en una venta de una caja anterior');
     for (const [nombre] of PASOS_REVISION) verificar(primera.pantallas[nombre] === true, `revisión del propietario: ${nombre}`);
+    // Estadísticas de hoy: ventas 7.625 + 1.500 + 1.500 − devoluciones 1.500 × 3 = 6.125; una venta sin cancelar.
+    const est = primera.pantallas.estadisticas;
+    verificar(
+      est?.netoCentavos === 612500 && est?.cantidadVentas === 1 && est?.cantidadCanceladas === 2 && est?.devolucionesEmpleadoCentavos === 150000,
+      `estadísticas de hoy: neto $ 6.125, 1 venta, 2 canceladas, $ 1.500 devueltos por el empleado (${est?.netoCentavos}, ${est?.cantidadVentas}, ${est?.cantidadCanceladas})`,
+    );
+    verificar(
+      JSON.stringify(est?.masVendidos?.map((p) => [p.nombre, p.cantidadMilesimas, p.importeCentavos])) ===
+        JSON.stringify([['Queso cremoso', 250, 312500], ['Alfajor triple', 2000, 300000]]),
+      `más vendidos, netos de devoluciones: queso 0,25 kg y 2 alfajores (${JSON.stringify(est?.masVendidos?.map((p) => p.nombre))})`,
+    );
+    verificar(est?.caja?.cierres === 1 && est?.caja?.faltantesCentavos === 662450, 'estadísticas de caja: un cierre con faltante de $ 6.624,50');
     for (const [nombre] of PASOS_STOCK_EMPLEADO) verificar(primera.pantallas[nombre] === true, `stock como empleado: ${nombre}`);
     verificar(primera.pantallas.stockEmpleado === true, 'el empleado no ve alta, ajuste ni baja de productos');
   }

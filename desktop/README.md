@@ -153,6 +153,17 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
   de cada ítem, y que devoluciones e ítems no se modifican. La última parte devuelta reintegra exactamente lo que
   falta del subtotal, así la suma es exacta aunque haya redondeos.
 
+## Panel y estadísticas (etapa 7)
+
+- Administración (propietario): período Hoy, Ayer, Últimos 7 días, Este mes o Mes anterior, con vendido neto,
+  cantidad de ventas y canceladas, ticket promedio, productos a reponer, totales por medio de pago, caja
+  (cierres, faltantes, sobrantes y lo devuelto por el empleado), los diez más vendidos y ventas por día.
+  Tablas y cifras; los gráficos son de Premium.
+- Criterio único: la venta cuenta el día en que se hizo y la devolución el día en que se registró, así el
+  dinero de un período ya cerrado no cambia. `tests/reportes.test.ts` comprueba neto = bruto − devuelto en
+  total, por medio de pago y por día.
+- Inicio muestra accesos según el rol; ninguna pantalla muestra cifras fijas.
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

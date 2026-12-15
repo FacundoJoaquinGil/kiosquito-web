@@ -1,0 +1,139 @@
+/* Estadísticas básicas en Administración. Las tarjetas usan PanelAdministracion.css. */
+
+.estadisticas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pagina-separacion);
+}
+
+.estadisticas__periodos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.estadisticas__tarjetas {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.estadisticas__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pagina-separacion);
+  align-items: start;
+}
+
+.estadisticas__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--background-secondary);
+}
+
+.estadisticas__bloque h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.estadisticas__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.estadisticas__tabla th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.estadisticas__tabla td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.estadisticas__tabla tr:last-child td {
+  border-bottom: none;
+}
+
+.estadisticas__tabla th:first-child,
+.estadisticas__tabla td:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.estadisticas__puesto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-hover);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.estadisticas__lista {
+  display: flex;
+  flex-direction: column;
+}
+
+.estadisticas__lista > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 14px;
+}
+
+.estadisticas__lista > div:last-child {
+  border-bottom: none;
+}
+
+.estadisticas__lista dt {
+  color: var(--text-secondary);
+}
+
+.estadisticas__lista dd {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.estadisticas__falta {
+  color: var(--danger) !important;
+}
+
+.estadisticas__atencion {
+  color: #b45309 !important;
+}
+
+.estadisticas__vacio {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1150px) {
+  .estadisticas__tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .estadisticas__grilla {
+    grid-template-columns: 1fr;
+  }
+}

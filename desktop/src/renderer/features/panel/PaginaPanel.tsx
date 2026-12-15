@@ -1,6 +1,6 @@
 /**
- * Panel de inicio: saludo, accesos rápidos, últimas ventas y stock bajo.
- * El nombre del comercio y el rol llegan con la sesión (etapa 2).
+ * Panel de inicio: saludo, accesos rápidos según el rol, últimas ventas y stock bajo.
+ * Todas las cifras salen de los servicios; las estadísticas están en Administración.
  */
 import { NavLink } from 'react-router-dom';
 
@@ -12,10 +12,17 @@ import StockBajo from './StockBajo';
 import UltimasVentas from './UltimasVentas';
 import './PanelControl.css';
 
-const ACCIONES = [
-  { ruta: '/ventas', icono: registrarVenta, titulo: 'Registrar venta', detalle: 'Cargá ventas del local' },
-  { ruta: '/stock', icono: agregarProducto, titulo: 'Agregar producto', detalle: 'Sumá productos nuevos al local' },
-] as const;
+const ACCIONES = {
+  OWNER: [
+    { ruta: '/ventas', icono: registrarVenta, titulo: 'Registrar venta', detalle: 'Cargá ventas del local' },
+    { ruta: '/stock', icono: agregarProducto, titulo: 'Agregar producto', detalle: 'Sumá productos nuevos al local' },
+  ],
+  // El empleado no da de alta productos: su acceso a Stock es para ingresar mercadería.
+  EMPLOYEE: [
+    { ruta: '/ventas', icono: registrarVenta, titulo: 'Registrar venta', detalle: 'Cargá ventas del local' },
+    { ruta: '/stock', icono: agregarProducto, titulo: 'Ingresar mercadería', detalle: 'Sumá al stock lo que llegó' },
+  ],
+} as const;
 
 function fechaDeHoy(): string {
   const texto = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -44,7 +51,7 @@ export default function PaginaPanel() {
       <section className="quick-actions">
         <h2 className="section-title">Acciones rápidas</h2>
         <ul className="quick-actions-list">
-          {ACCIONES.map((accion) => (
+          {ACCIONES[perfil.rol ?? 'EMPLOYEE'].map((accion) => (
             <li key={accion.ruta}>
               <NavLink to={accion.ruta} className="quick-action-card">
                 <img src={accion.icono} alt="" className="quick-action-icon" />
