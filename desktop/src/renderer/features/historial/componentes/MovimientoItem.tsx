@@ -7,17 +7,18 @@ const AVATAR = {
   VENTA: { clase: 'registro-id', contenido: '$' },
   INGRESO: { clase: 'registro-id registro-id-ingreso', contenido: '⬇' },
   EGRESO: { clase: 'registro-id registro-id-egreso', contenido: '⬆' },
+  DEVOLUCION: { clase: 'registro-id registro-id-egreso', contenido: '↩' },
 } as const;
 
 interface Props {
   movimiento: MovimientoRegistro;
-  /** Solo para ventas: abre su detalle. */
+  /** Ventas, cancelaciones y devoluciones: abre el detalle de la venta. */
   onAbrir?: (() => void) | undefined;
 }
 
 export default function MovimientoItem({ movimiento, onAbrir }: Props) {
   const avatar = AVATAR[movimiento.tipo];
-  const egreso = movimiento.tipo === 'EGRESO';
+  const egreso = movimiento.tipo === 'EGRESO' || movimiento.tipo === 'DEVOLUCION';
 
   return (
     <div

@@ -6,15 +6,15 @@ import { useDatos } from '../../api/useDatos';
 import { paginaValida, paginar, totalDePaginas } from '../../ui/calculoPaginas';
 import { coincide } from '../../ui/texto';
 
-export const FILTROS_REGISTRO = ['Todos', 'Ventas', 'Ingresos', 'Egresos'] as const;
+export const FILTROS_REGISTRO = ['Todos', 'Ventas', 'Devoluciones', 'Ingresos', 'Egresos'] as const;
 export type FiltroRegistro = (typeof FILTROS_REGISTRO)[number];
 
 const POR_PAGINA = 10;
 
-const TIPO_DE_FILTRO = { Ventas: 'VENTA', Ingresos: 'INGRESO', Egresos: 'EGRESO' } as const;
+const TIPO_DE_FILTRO = { Ventas: 'VENTA', Devoluciones: 'DEVOLUCION', Ingresos: 'INGRESO', Egresos: 'EGRESO' } as const;
 
 export function useRegistro() {
-  const { datos: movimientos, cargando } = useDatos<MovimientoRegistro[]>(listarMovimientosDelDia, []);
+  const { datos: movimientos, cargando, recargar } = useDatos<MovimientoRegistro[]>(listarMovimientosDelDia, []);
   const [busqueda, setBusquedaInterna] = useState('');
   const [filtro, setFiltroInterno] = useState<FiltroRegistro>('Todos');
   const [pagina, setPagina] = useState(1);
@@ -32,6 +32,7 @@ export function useRegistro() {
 
   return {
     cargando,
+    recargar,
     sinMovimientos: movimientos.length === 0,
     movimientos: paginar(filtrados, paginaActual, POR_PAGINA),
     busqueda,

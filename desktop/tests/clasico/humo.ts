@@ -111,6 +111,20 @@ async function principal(): Promise<void> {
     assert.ok(primeraVenta.ok && repetida.ok);
     assert.strictEqual((primeraVenta.datos as { id: number }).id, (repetida.datos as { id: number }).id);
     assert.strictEqual((primeraVenta.datos as { vueltoCentavos: number }).vueltoCentavos, 187500);
+
+    // 9. Devolución (etapa 6): triggers de la migración 0006 en SQLite 3.45.
+    const ventaId = (primeraVenta.datos as { id: number; items: { id: number }[] }).id;
+    const itemId = (primeraVenta.datos as { items: { id: number }[] }).items[0]!.id;
+    const devolucion = await procesar('devoluciones:registrar', origen, {
+      tipo: 'DEVOLUCION',
+      claveIdempotencia: 'humo-devolucion-1',
+      ventaId,
+      items: [{ itemVentaId: itemId, cantidadMilesimas: 100, reponerStock: true }],
+      motivo: 'Prueba',
+      reintegroEntregado: true,
+    });
+    assert.ok(devolucion.ok && (devolucion.datos as { venta: { estado: string } }).venta.estado === 'DEVOLUCION_PARCIAL');
+    assert.throws(() => db.prepare('DELETE FROM devoluciones').run(), /DEVOLUCION_INMUTABLE/);
     await procesar('acceso:cerrarSesion', origen, undefined);
     const ingreso = await procesar('acceso:iniciarSesion', origen, { rol: 'EMPLOYEE', contrasena: '4321' });
     assert.ok(ingreso.ok && sesion.rol() === 'EMPLOYEE');

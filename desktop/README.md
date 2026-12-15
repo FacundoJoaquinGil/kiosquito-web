@@ -138,6 +138,19 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - `tests/ventas.test.ts`: doble clic y diez clics simultáneos, stock insuficiente sin efectos, corte simulado
   después de cada paso y un proceso matado con la transacción a medio escribir.
 
+## Cancelaciones y devoluciones (etapa 6)
+
+- Solo el propietario, desde el detalle de la venta (Registro, Inicio o Administración).
+- Cancelación: anula la venta entera, todo vuelve al stock y se reintegra el total. Devolución: por producto,
+  parcial o completa, eligiendo si la mercadería vuelve al stock (no, por ejemplo, si vino vencida o rota).
+- El reintegro es por el medio de pago original: en efectivo sale de la caja abierta; en tarjeta o transferencia
+  queda como entregado o pendiente hasta marcarlo.
+- La venta pasa a cancelada, devolución parcial o devolución completa. El total vendido del día es neto de lo
+  reintegrado ese día, y el Registro muestra cancelaciones y devoluciones.
+- La base garantiza (migración 0006) que nunca se devuelve más de lo vendido ni se reintegra más que el subtotal
+  de cada ítem, y que devoluciones e ítems no se modifican. La última parte devuelta reintegra exactamente lo que
+  falta del subtotal, así la suma es exacta aunque haya redondeos.
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

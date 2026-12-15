@@ -333,6 +333,16 @@ const PASOS_CAJA = [
   ['caja-egreso', "await clicTexto('.caja__acciones button', '− Egreso'); await escribirEn('#formulario-movimiento-caja input', 0, '3500,50'); await escribirEn('#formulario-movimiento-caja input', 1, 'Compra de bolsas'); await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Egreso registrado.'],
   ['registro-caja', "location.hash = '#/registro'; await esperarMs(600);", 'Venta #1 · Efectivo'],
   ['registro-detalle-venta', "await clic('.registro-item--clic', 1); await esperarMs(500);", 'Vuelto'],
+  // Devoluciones (etapa 6): un alfajor vencido de la venta #1 (efectivo, sin volver al stock) y cancelación de la #2 (tarjeta).
+  ['devolucion-formulario', "await clicTexto('.detalle-venta__acciones button', 'Registrar devolución'); await esperarMs(200);", 'Motivo'],
+  [
+    'devolucion-registrada',
+    "await escribirEn('.devolucion-form__tabla input.campo__entrada', 0, '1'); await clic('.devolucion-form__casilla', 0); await escribir('.devolucion-form > .campo input', 'Alfajor vencido'); await clic('.devolucion-form button[type=submit]'); await esperarMs(600);",
+    'Devolución registrada',
+  ],
+  ['cancelacion-formulario', "await escape(); await esperarMs(400); await clic('.registro-item--clic', 1); await esperarMs(500); await clicTexto('.detalle-venta__acciones button', 'Cancelar venta'); await esperarMs(200);", 'Ya le devolví el dinero'],
+  ['cancelacion-pendiente', "await escribir('.devolucion-form > .campo input', 'Se cobró dos veces'); await clic('.devolucion-form button[type=submit]'); await esperarMs(600);", 'Reintegro pendiente'],
+  ['cancelacion-entregada', "await clicTexto('.detalle-venta__reintegro button', 'Marcar entregado'); await esperarMs(600);", 'Reintegrado por tarjeta'],
   ['caja-arqueo', "await escape(); location.hash = '#/caja'; await esperarMs(500); await clicTexto('.caja__acciones button', 'Cerrar caja'); await escribirEn('#formulario-cierre input', 0, '21000');", 'Faltan'],
   ['caja-cerrada', "await clic('.modal__pie .boton--primario'); await esperarMs(600);", 'Caja cerrada'],
   ['caja-historial', "await clic('.modal__pie .boton--primario'); await esperarMs(500);", 'Historial de cierres'],
@@ -379,11 +389,19 @@ try {
       `venta por teclado: 3 alfajores + 250 g de queso = $ 7.625 en efectivo (${efectivo?.totalCentavos}, ${efectivo?.detalle})`,
     );
     verificar(tarjeta?.totalCentavos === 150000 && tarjeta?.metodoPago === 'TARJETA', 'venta con tarjeta (tecla 3) de $ 1.500');
-    // Caja: 20.000 + venta en efectivo 7.625 + ingreso 5.000 − egreso 3.500,50 = 29.124,50 (la tarjeta no entra).
+    // Caja: 20.000 + venta en efectivo 7.625 + ingreso 5.000 − egreso 3.500,50 − devolución en efectivo 1.500 = 27.624,50.
+    // La venta con tarjeta y su cancelación no pasan por la caja.
     verificar(
-      cierre?.esperadoCentavos === 2912450 && cierre?.contadoCentavos === 2100000 && cierre?.diferenciaCentavos === -812450,
-      `el cierre guardó esperado 29.124,50 (con la venta en efectivo), contado 21.000 y faltante 8.124,50 (${cierre?.esperadoCentavos} / ${cierre?.diferenciaCentavos})`,
+      cierre?.esperadoCentavos === 2762450 && cierre?.diferenciaCentavos === -662450 && cierre?.totales?.devolucionesCentavos === 150000,
+      `el cierre guardó esperado 27.624,50 (venta en efectivo menos la devolución), contado 21.000 y faltante 6.624,50 (${cierre?.esperadoCentavos} / ${cierre?.diferenciaCentavos})`,
     );
+    verificar(
+      efectivo?.estado === 'DEVOLUCION_PARCIAL' && tarjeta?.estado === 'CANCELADA',
+      `la venta #1 quedó con devolución parcial y la #2 cancelada (${efectivo?.estado} / ${tarjeta?.estado})`,
+    );
+    for (const nombre of ['devolucion-formulario', 'devolucion-registrada', 'cancelacion-formulario', 'cancelacion-pendiente', 'cancelacion-entregada']) {
+      verificar(primera.pantallas[nombre] === true, `devoluciones: ${nombre}`);
+    }
     for (const [nombre] of PASOS_CAJA_EMPLEADO) verificar(primera.pantallas[nombre] === true, `caja como empleado: ${nombre}`);
     verificar(primera.pantallas.cajaEmpleado === true, 'el empleado no ve el historial de cierres');
     for (const [nombre] of PASOS_STOCK_EMPLEADO) verificar(primera.pantallas[nombre] === true, `stock como empleado: ${nombre}`);

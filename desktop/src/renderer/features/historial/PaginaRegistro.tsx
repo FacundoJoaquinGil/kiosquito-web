@@ -31,6 +31,7 @@ export default function PaginaRegistro() {
         <FiltrosRegistro filtroActivo={registro.filtro} onCambiar={registro.setFiltro} />
 
         <ListaMovimientos
+          onCambio={registro.recargar}
           cargando={registro.cargando}
           sinMovimientos={registro.sinMovimientos}
           movimientos={registro.movimientos}

@@ -1,16 +1,58 @@
-/** Detalle de una venta: ítems con el precio con que se vendieron, pago y vuelto. */
+/**
+ * Detalle de una venta: ítems con el precio con que se vendieron, pago, vuelto, y sus
+ * cancelaciones o devoluciones. El propietario puede cancelarla, registrar devoluciones
+ * y marcar reintegros pendientes como entregados.
+ */
+import { useState } from 'react';
+
+import { cantidadDevolvible } from '../../../../shared/devoluciones';
 import { formatearCantidad, formatearDinero } from '../../../../shared/dinero';
 import { NOMBRE_ESTADO_VENTA, NOMBRE_METODO_PAGO, type Venta } from '../../../../shared/modelos';
-import { llamar } from '../../../api/llamar';
+import { llamar, mensajeDeError } from '../../../api/llamar';
 import { useDatos } from '../../../api/useDatos';
-import { mensajeDeError } from '../../../api/llamar';
+import { esPropietario, useSesion } from '../../../app/sesion/contexto';
 import { Aviso } from '../../../ui/Formulario';
 import Modal from '../../../ui/Modal';
 import { fechaHoraCorta } from '../../../ui/texto';
+import FormularioDevolucion from './FormularioDevolucion';
 import './detalleVenta.css';
 
-export default function ModalDetalleVenta({ ventaId, alCerrar }: { ventaId: number; alCerrar: () => void }) {
-  const { datos: venta, cargando, error } = useDatos<Venta | null>(() => llamar(window.kiosquito.ventas.obtener({ id: ventaId })), null);
+interface Props {
+  ventaId: number;
+  alCerrar: () => void;
+  /** Se llama cuando la venta cambia (cancelación, devolución, reintegro entregado). */
+  alCambiar?: () => void;
+}
+
+export default function ModalDetalleVenta({ ventaId, alCerrar, alCambiar }: Props) {
+  const { perfil } = useSesion();
+  const propietario = esPropietario(perfil);
+  const { datos: venta, cargando, error, recargar } = useDatos<Venta | null>(
+    () => llamar(window.kiosquito.ventas.obtener({ id: ventaId })),
+    null,
+  );
+  const [accion, setAccion] = useState<'CANCELACION' | 'DEVOLUCION' | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
+
+  function cambio(texto: string) {
+    setAccion(null);
+    setAviso({ tipo: 'exito', texto });
+    recargar();
+    alCambiar?.();
+  }
+
+  async function marcarEntregado(devolucionId: number) {
+    try {
+      await llamar(window.kiosquito.devoluciones.marcarEntregado({ devolucionId }));
+      cambio('Reintegro marcado como entregado.');
+    } catch (problema) {
+      setAviso({ tipo: 'error', texto: mensajeDeError(problema) });
+    }
+  }
+
+  const conDevoluciones = (venta?.devoluciones.length ?? 0) > 0;
+  const puedeCancelar = propietario && venta?.estado === 'COMPLETADA' && !conDevoluciones;
+  const puedeDevolver = propietario && venta !== null && venta.estado !== 'CANCELADA' && venta.items.some((i) => cantidadDevolvible(i) > 0);
 
   return (
     <Modal
@@ -28,13 +70,15 @@ export default function ModalDetalleVenta({ ventaId, alCerrar }: { ventaId: numb
       {!cargando && venta && (
         <>
           <p className="detalle-venta__meta">
-            {fechaHoraCorta(venta.fecha)} · {venta.rol === 'OWNER' ? 'Propietario' : 'Empleado'} · {NOMBRE_ESTADO_VENTA[venta.estado]}
+            {fechaHoraCorta(venta.fecha)} · {venta.rol === 'OWNER' ? 'Propietario' : 'Empleado'} ·{' '}
+            <span className={`estado-venta estado-venta--${venta.estado.toLowerCase()}`}>{NOMBRE_ESTADO_VENTA[venta.estado]}</span>
           </p>
           <table className="detalle-venta__tabla">
             <thead>
               <tr>
                 <th>Producto</th>
                 <th>Cantidad</th>
+                {conDevoluciones && <th>Devuelto</th>}
                 <th>Precio</th>
                 <th>Subtotal</th>
               </tr>
@@ -47,6 +91,9 @@ export default function ModalDetalleVenta({ ventaId, alCerrar }: { ventaId: numb
                     <small>{item.codigo}</small>
                   </td>
                   <td>{formatearCantidad(item.cantidadMilesimas, item.unidad)}</td>
+                  {conDevoluciones && (
+                    <td>{item.cantidadDevueltaMilesimas > 0 ? formatearCantidad(item.cantidadDevueltaMilesimas, item.unidad) : '—'}</td>
+                  )}
                   <td>
                     {formatearDinero(item.precioUnitarioCentavos)}
                     {item.unidad === 'KG' ? '/kg' : ''}
@@ -77,7 +124,103 @@ export default function ModalDetalleVenta({ ventaId, alCerrar }: { ventaId: numb
               <dt>Total</dt>
               <dd>{formatearDinero(venta.totalCentavos)}</dd>
             </div>
+            {conDevoluciones && (
+              <>
+                <div>
+                  <dt>Reintegrado</dt>
+                  <dd>− {formatearDinero(venta.totalCentavos - venta.totalNetoCentavos)}</dd>
+                </div>
+                <div className="detalle-venta__total">
+                  <dt>Neto</dt>
+                  <dd>{formatearDinero(venta.totalNetoCentavos)}</dd>
+                </div>
+              </>
+            )}
           </dl>
+
+          {conDevoluciones && (
+            <section className="detalle-venta__devoluciones" aria-label="Cancelaciones y devoluciones">
+              <h3>{venta.estado === 'CANCELADA' ? 'Cancelación' : 'Devoluciones'}</h3>
+              <ul>
+                {venta.devoluciones.map((d) => (
+                  <li key={d.id}>
+                    <div>
+                      <strong>
+                        {d.tipo === 'CANCELACION' ? 'Venta cancelada' : d.items.map((i) => `${i.nombre} ${i.unidad === 'KG' ? formatearCantidad(i.cantidadMilesimas, 'KG') : `×${i.cantidadMilesimas / 1000}`}`).join(', ')}
+                      </strong>
+                      <span>
+                        {fechaHoraCorta(d.fecha)} · {d.motivo}
+                        {d.items.some((i) => !i.reponeStock) && ' · no volvió todo al stock'}
+                      </span>
+                    </div>
+                    <div className="detalle-venta__reintegro">
+                      <strong>− {formatearDinero(d.importeCentavos)}</strong>
+                      {d.reintegroEntregado ? (
+                        <span className="reintegro reintegro--entregado">
+                          {d.metodoPago === 'EFECTIVO' ? 'Salió de la caja' : `Reintegrado por ${NOMBRE_METODO_PAGO[d.metodoPago].toLowerCase()}`}
+                        </span>
+                      ) : (
+                        <>
+                          <span className="reintegro reintegro--pendiente">Reintegro pendiente</span>
+                          {propietario && (
+                            <button type="button" className="boton boton--enlace" onClick={() => void marcarEntregado(d.id)}>
+                              Marcar entregado
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {aviso && accion === null && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+
+          {accion === null && (puedeDevolver || puedeCancelar) && (
+            <div className="detalle-venta__acciones">
+              {puedeDevolver && (
+                <button
+                  type="button"
+                  className="boton boton--secundario boton--chico"
+                  onClick={() => {
+                    setAviso(null);
+                    setAccion('DEVOLUCION');
+                  }}
+                >
+                  Registrar devolución
+                </button>
+              )}
+              {puedeCancelar && (
+                <button
+                  type="button"
+                  className="boton boton--enlace detalle-venta__cancelar"
+                  onClick={() => {
+                    setAviso(null);
+                    setAccion('CANCELACION');
+                  }}
+                >
+                  Cancelar venta
+                </button>
+              )}
+            </div>
+          )}
+
+          {accion && (
+            <FormularioDevolucion
+              venta={venta}
+              tipo={accion}
+              alCancelar={() => setAccion(null)}
+              alTerminar={(resultado) =>
+                cambio(
+                  resultado.devolucion.tipo === 'CANCELACION'
+                    ? 'Venta cancelada.'
+                    : `Devolución registrada: ${formatearDinero(resultado.devolucion.importeCentavos)}.`,
+                )
+              }
+            />
+          )}
         </>
       )}
     </Modal>

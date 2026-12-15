@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 import { formatearDinero } from '../../../shared/dinero';
-import { NOMBRE_METODO_PAGO, type ResumenVenta } from '../../../shared/modelos';
+import { NOMBRE_ESTADO_VENTA, NOMBRE_METODO_PAGO, type ResumenVenta } from '../../../shared/modelos';
 import { llamar, mensajeDeError } from '../../api/llamar';
 import { Aviso } from '../../ui/Formulario';
 import { fechaHoraCorta } from '../../ui/texto';
@@ -82,7 +82,14 @@ export default function HistorialVentas() {
                   <td className="historial-ventas__detalle" title={venta.detalle}>
                     {venta.detalle}
                   </td>
-                  <td>{NOMBRE_METODO_PAGO[venta.metodoPago]}</td>
+                  <td>
+                    {NOMBRE_METODO_PAGO[venta.metodoPago]}
+                    {venta.estado !== 'COMPLETADA' && (
+                      <span className={`estado-venta estado-venta--${venta.estado.toLowerCase()} historial-ventas__estado`}>
+                        {NOMBRE_ESTADO_VENTA[venta.estado]}
+                      </span>
+                    )}
+                  </td>
                   <td>{formatearDinero(venta.totalCentavos)}</td>
                 </tr>
               ))}
@@ -95,7 +102,18 @@ export default function HistorialVentas() {
           {cargando ? 'Cargando…' : 'Ver ventas anteriores'}
         </button>
       )}
-      {detalle !== null && <ModalDetalleVenta ventaId={detalle} alCerrar={() => setDetalle(null)} />}
+      {detalle !== null && (
+        <ModalDetalleVenta
+          ventaId={detalle}
+          alCerrar={() => setDetalle(null)}
+          alCambiar={() =>
+            void llamar(window.kiosquito.ventas.listar({ limite: Math.max(ventas.length, POR_PAGINA) })).then((pagina) => {
+              setVentas(pagina.ventas);
+              setHayMas(pagina.hayMas);
+            })
+          }
+        />
+      )}
     </div>
   );
 }
