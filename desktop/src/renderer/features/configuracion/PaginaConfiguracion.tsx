@@ -5,6 +5,7 @@
  */
 import { Link } from 'react-router-dom';
 
+import SeccionLicencia from '../licencia/SeccionLicencia';
 import RestaurarCopia from '../respaldos/RestaurarCopia';
 import SeccionCopias from '../respaldos/SeccionCopias';
 import Seccion from './Seccion';
@@ -19,7 +20,7 @@ export default function PaginaConfiguracion() {
       <header className="configuracion__encabezado">
         <div>
           <h1>Ajustes</h1>
-          <p>Datos del comercio, copias de seguridad y acceso a Kiosquito.</p>
+          <p>Licencia, datos del comercio, copias de seguridad y acceso a Kiosquito.</p>
         </div>
         <Link className="boton boton--secundario" to="/diagnostico">
           Diagnóstico del sistema
@@ -27,6 +28,7 @@ export default function PaginaConfiguracion() {
       </header>
 
       <div className="configuracion__secciones">
+        <SeccionLicencia />
         <SeccionComercio />
         <SeccionCopias />
         <Seccion

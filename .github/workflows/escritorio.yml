@@ -3,9 +3,9 @@ name: Escritorio
 on:
   push:
     branches: ['kiosquito-desktop/**']
-    paths: ['desktop/**', '.github/workflows/escritorio.yml']
+    paths: ['desktop/**', 'licencias/**', '.github/workflows/escritorio.yml']
   pull_request:
-    paths: ['desktop/**', '.github/workflows/escritorio.yml']
+    paths: ['desktop/**', 'licencias/**', '.github/workflows/escritorio.yml']
   workflow_dispatch:
 
 defaults:
@@ -13,6 +13,24 @@ defaults:
     working-directory: desktop
 
 jobs:
+  licencias:
+    name: Servidor de licencias (tipos y pruebas con PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: licencias
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: licencias/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   verificar:
     name: Tipos, lint, pruebas y prueba de punta a punta
     runs-on: ubuntu-latest
@@ -22,7 +40,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: desktop/package-lock.json
+          cache-dependency-path: |
+            desktop/package-lock.json
+            licencias/package-lock.json
       - run: npm ci
       - run: npm run preparar
       - run: npm run typecheck
@@ -31,6 +51,9 @@ jobs:
       - run: npm run build
       - name: Prueba de humo con el runtime clásico (Electron 22, Node 16)
         run: npm run test:clasico
+      - name: Servidor de licencias para la prueba de punta a punta
+        working-directory: licencias
+        run: npm ci && npm run build
       - name: Punta a punta con Electron actual
         run: xvfb-run -a node scripts/e2e-humo.mjs
       - name: Punta a punta con Electron 22
@@ -56,7 +79,12 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm run preparar
+      # Servidor de licencias y su clave pública (variables del repositorio, no son secretas). Sin ellas,
+      # el instalador no puede activar licencias ni pruebas y queda en modo consulta.
       - run: npm run empaquetar -- ${{ matrix.variante }} --arch ${{ matrix.arch }}
+        env:
+          KIOSQUITO_URL_LICENCIAS: ${{ vars.KIOSQUITO_URL_LICENCIAS }}
+          KIOSQUITO_CLAVE_PUBLICA_LICENCIAS: ${{ vars.KIOSQUITO_CLAVE_PUBLICA_LICENCIAS }}
       - uses: actions/upload-artifact@v4
         with:
           name: Kiosquito-${{ matrix.variante }}-${{ matrix.arch }}

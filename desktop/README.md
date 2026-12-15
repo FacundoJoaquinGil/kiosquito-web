@@ -189,6 +189,26 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - Medición (`node scripts/medir-respaldo.mjs 3 300`, base de 3 años con 300 ventas por día, en el contenedor de
   desarrollo): ver el estado de la etapa 8 en el documento del plan.
 
+## Licencias (etapa 9)
+
+- Primera apertura: activar con la clave de licencia o pedir la prueba gratis de 7 días (email
+  obligatorio). Las dos necesitan Internet una sola vez. Después funciona sin conexión.
+- La licencia es un documento firmado por el servidor (`../licencias`) con la huella de la PC (placa,
+  procesador y disco, como SHA-256; misma PC si coinciden 2 de 3). Se verifica sin Internet en cada
+  inicio con las claves públicas incluidas al compilar. Se guarda en `licencia.json`, **fuera de la
+  base**: una copia de seguridad no la lleva, así que restaurar en otra PC pide activar.
+- Prueba: el vencimiento lo fija el servidor y atrasar el reloj no suma días (se usa la fecha más alta
+  vista o la del servidor).
+- Revisión con el servidor 2 minutos después de abrir y cada 6 horas, solo si hay Internet; nunca
+  bloquea. Ajustes › Licencia tiene «Revisar ahora».
+- Sin licencia vigente (prueba vencida, baja, archivo de otra PC): **modo consulta**. Se ven los datos
+  y se pueden hacer y restaurar copias, pero no se registran operaciones nuevas
+  (`ServicioLicencia.bloqueo`, aplicado por el procesador IPC).
+- Compilación: `KIOSQUITO_URL_LICENCIAS` y `KIOSQUITO_CLAVE_PUBLICA_LICENCIAS` (las genera
+  `npm run claves` en `licencias/`). Sin ellas, el instalador no puede activar. Sin empaquetar
+  (desarrollo y pruebas) se confía además en la clave de desarrollo de `tests/fijas`, y se pueden usar
+  `KIOSQUITO_URL_LICENCIAS` y `KIOSQUITO_HUELLA` al ejecutar.
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

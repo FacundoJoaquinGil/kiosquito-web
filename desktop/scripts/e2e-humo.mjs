@@ -10,7 +10,8 @@
  *   2. Se cierra la ventana normalmente; la segunda apertura debe pedir ingresar e
  *      informar cierre normal.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -43,6 +44,47 @@ const datos = mkdtempSync(join(tmpdir(), 'kiosquito-e2e-'));
 /** Hace de pendrive: el diálogo de Windows no se puede manejar desde la prueba (ver elegirCarpeta en el proceso principal). */
 const pendrive = mkdtempSync(join(tmpdir(), 'kiosquito-e2e-pendrive-'));
 const PUERTO = 9333;
+
+/* ------------------------- servidor de licencias real ------------------------- */
+// PostgreSQL temporal + licencias/dist/servidor.js firmando con la clave de DESARROLLO
+// (tests/fijas), la única en la que confía la app sin empaquetar.
+const carpetaLicencias = join(raiz, '..', 'licencias');
+const { iniciarPostgres } = await import(join(carpetaLicencias, 'scripts', 'postgres-temporal.mjs'));
+const postgres = await iniciarPostgres();
+const PUERTO_LICENCIAS = 9344;
+const URL_LICENCIAS = `http://127.0.0.1:${PUERTO_LICENCIAS}`;
+const ADMIN = { usuario: 'e2e', contrasena: 'panel-e2e-2026-largo' };
+const TOKEN_EMISION = randomBytes(32).toString('base64url');
+const entornoLicencias = {
+  ...process.env,
+  PORT: String(PUERTO_LICENCIAS),
+  DATABASE_URL: postgres.url,
+  CLAVE_PRIVADA: Buffer.from(readFileSync(join(raiz, 'tests', 'fijas', 'licencias-desarrollo.pem'))).toString('base64'),
+  SECRETO_PANEL: randomBytes(32).toString('base64url'),
+  TOKEN_EMISION,
+};
+const crearAdmin = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/admin.ts', 'crear', ADMIN.usuario], {
+  cwd: carpetaLicencias,
+  env: { ...entornoLicencias, CONTRASENA_ADMIN: ADMIN.contrasena },
+  encoding: 'utf8',
+});
+if (crearAdmin.status !== 0) throw new Error(`No se pudo crear el administrador: ${crearAdmin.stderr}`);
+const servidorLicencias = spawn(process.execPath, ['dist/servidor.js'], { cwd: carpetaLicencias, env: entornoLicencias, stdio: 'inherit' });
+for (let i = 0; i < 40; i++) {
+  if (await fetch(`${URL_LICENCIAS}/api/v1/salud`).then((r) => r.ok, () => false)) break;
+  await new Promise((r) => setTimeout(r, 250));
+}
+async function apiLicencias(ruta, cuerpo, token) {
+  const respuesta = await fetch(URL_LICENCIAS + ruta, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(cuerpo),
+  });
+  return respuesta.json();
+}
+/** Licencia "comprada" que el propietario activa desde Ajustes durante la prueba. */
+const licenciaComprada = await apiLicencias('/api/v1/emitir', { email: 'maria@kiosco-el-sol.com', nombre: 'Kiosco El Sol' }, TOKEN_EMISION);
+if (!licenciaComprada.clave) throw new Error(`No se pudo emitir la licencia de prueba: ${JSON.stringify(licenciaComprada)}`);
 /** Clave de recuperación de las copias que se "imprimió" en la primera apertura. */
 let claveCopias = null;
 
@@ -110,6 +152,8 @@ async function abrirYLeer(capturar, textoInicial) {
       KIOSQUITO_E2E_CARPETA: pendrive,
       KIOSQUITO_E2E_ARCHIVO: pendrive,
       KIOSQUITO_SIN_REINICIO: '1',
+      KIOSQUITO_URL_LICENCIAS: URL_LICENCIAS,
+      KIOSQUITO_HUELLA: 'pc-e2e',
     },
     stdio: 'inherit',
   });
@@ -157,8 +201,24 @@ async function abrirYLeer(capturar, textoInicial) {
       await pasos(PASOS_INGRESO_PROPIETARIO);
       pantallas.productos = (await cdp.evaluar('window.kiosquito.productos.listar()'))?.datos?.map((p) => p.nombre);
       pantallas.respaldos = (await cdp.evaluar('window.kiosquito.respaldos.estado()'))?.datos;
+      pantallas.licenciaTrasRestaurar = (await cdp.evaluar('window.kiosquito.licencia.estado()'))?.datos?.modo;
+      // El administrador da de baja la licencia (por ejemplo, un contracargo) y el propietario revisa.
+      const { token } = await fetch(`${URL_LICENCIAS}/admin/api/ingresar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ADMIN),
+      }).then((r) => r.json());
+      const lista = await fetch(`${URL_LICENCIAS}/admin/api/licencias`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+      await apiLicencias(`/admin/api/licencias/${lista[0].id}/revocar`, { motivo: 'Contracargo de prueba' }, token);
+      await pasos(PASOS_BAJA);
+      pantallas.ventaEnConsulta = await cdp.evaluar(
+        "window.kiosquito.productos.crear({ nombre: 'En consulta', codigo: '', descripcion: '', categoriaId: null, unidadVenta: 'UNIDAD', precioCentavos: 100, stockMinimoMilesimas: null, stockInicialMilesimas: 0 })",
+      );
+      pantallas.listarEnConsulta = (await cdp.evaluar('window.kiosquito.productos.listar()'))?.ok;
     }
     if (capturar) {
+      await tomarCaptura('activacion-inicio');
+      await pasos(PASOS_ACTIVACION);
       await tomarCaptura('asistente-inicio');
       await pasos(PASOS_ASISTENTE);
       for (const [ruta, buscado] of PANTALLAS) {
@@ -229,6 +289,9 @@ async function abrirYLeer(capturar, textoInicial) {
         );
         pantallas.estadisticas = hoy?.datos;
         await pasos(PASOS_COPIAS);
+        pantallas.avisoPrueba = await cdp.evaluar("document.querySelector('[data-prueba=aviso-licencia]')?.innerText ?? ''");
+        await pasos(PASOS_LICENCIA_COMPRADA.map(([n, a, b]) => [n, a.replace('__CLAVE_LICENCIA__', licenciaComprada.clave.toLowerCase()), b]));
+        pantallas.licenciaActiva = (await cdp.evaluar('window.kiosquito.licencia.estado()'))?.datos;
         pantallas.claveCopias = await cdp.evaluar('window.__claveCopias');
         pantallas.archivosPendrive = readdirSync(pendrive).filter((n) => n.endsWith('.kqb'));
         pantallas.copiaCifrada = pantallas.archivosPendrive.every((n) => !readFileSync(join(pendrive, n)).includes('Alfajor triple'));
@@ -267,6 +330,21 @@ const PANTALLAS = [
 
 const CONTRASENA_PROPIETARIO = 'mostrador-2026';
 const CONTRASENA_EMPLEADO = 'caja1';
+
+/** Etapa 9: instalación nueva → clave equivocada → prueba gratis de 7 días con email. */
+const PASOS_ACTIVACION = [
+  [
+    'activacion-clave-incorrecta',
+    "await escribir('input[name=clave-licencia]', 'KQ-AAAAA-AAAAA-AAAAA-AAAAA'); await clicTexto('button', 'Activar licencia'); await esperarMs(800);",
+    'no es correcta',
+  ],
+  ['activacion-email-invalido', "await escribir('input[name=email-prueba]', 'sin-arroba'); await clicTexto('button', 'Empezar la prueba');", 'Escribí un email válido'],
+  [
+    'activacion-prueba',
+    "await escribir('input[name=email-prueba]', 'maria@kiosco-el-sol.com'); await clicTexto('button', 'Empezar la prueba'); await esperarMs(1000);",
+    'Configuremos tu comercio',
+  ],
+];
 
 /** Asistente inicial: validación, datos del comercio, contraseñas y código. */
 const PASOS_ASISTENTE = [
@@ -340,6 +418,25 @@ const PASOS_COPIAS = [
     'Conectada',
   ],
   ['copias-manual', `await clicTexto('${COPIAS} button', 'Hacer una copia ahora'); await esperarMs(2500); ${VER_COPIAS}`, 'Copia hecha y comprobada'],
+];
+
+/** El propietario compró la licencia y la activa desde Ajustes, sin perder lo cargado en la prueba. */
+const PASOS_LICENCIA_COMPRADA = [
+  [
+    'licencia-activada',
+    "location.hash = '#/configuracion'; await esperarMs(700); document.querySelector('section[aria-label=Licencia]').scrollIntoView({ block: 'start' }); await escribir('input[name=clave-licencia]', '__CLAVE_LICENCIA__'); await clicTexto('button', 'Activar licencia'); await esperarMs(1200);",
+    'Licencia activa',
+  ],
+];
+
+/** Licencia dada de baja: al revisar, modo consulta. */
+const PASOS_BAJA = [
+  [
+    'licencia-baja',
+    "location.hash = '#/configuracion'; await esperarMs(700); document.querySelector('section[aria-label=Licencia]').scrollIntoView({ block: 'start' }); await clicTexto('button', 'Revisar ahora'); await esperarMs(1200);",
+    'modo consulta',
+  ],
+  ['consulta-ventas', "location.hash = '#/ventas'; await esperarMs(600);", 'modo consulta'],
 ];
 
 /** Tercera apertura: el propietario restaura la copia con la clave de recuperación impresa. */
@@ -494,9 +591,10 @@ function verificar(condicion, mensaje) {
 
 try {
   console.log('Primera apertura');
-  const primera = await abrirYLeer(true, 'Configuremos tu comercio');
+  const primera = await abrirYLeer(true, 'Bienvenido a Kiosquito');
   verificar(primera.url.startsWith('app://kiosquito/'), `la interfaz se sirve por app:// (${primera.url})`);
-  verificar(primera.texto.includes('Configuremos tu comercio'), 'el primer uso abre el asistente de configuración');
+  verificar(primera.texto.includes('Bienvenido a Kiosquito'), 'el primer uso pide activar la licencia o empezar la prueba');
+  for (const [nombre] of PASOS_ACTIVACION) verificar(primera.pantallas[nombre] === true, `licencia: ${nombre}`);
   for (const [nombre] of PASOS_ASISTENTE) verificar(primera.pantallas[nombre] === true, `asistente: ${nombre}`);
   for (const [ruta] of PANTALLAS) verificar(primera.pantallas[ruta] === true, `la pantalla ${ruta} se dibuja`);
   if (demo) for (const [nombre] of PASOS_DEMO) verificar(primera.pantallas[nombre] === true, `con datos: ${nombre}`);
@@ -545,6 +643,12 @@ try {
     verificar(est?.caja?.cierres === 1 && est?.caja?.faltantesCentavos === 662450, 'estadísticas de caja: un cierre con faltante de $ 6.624,50');
     for (const [nombre] of PASOS_COPIAS) verificar(primera.pantallas[nombre] === true, `copias: ${nombre}`);
     claveCopias = primera.pantallas.claveCopias;
+    verificar(primera.pantallas.avisoPrueba?.includes('quedan 7 días'), `durante la prueba se avisa cuántos días quedan (${primera.pantallas.avisoPrueba})`);
+    verificar(primera.pantallas['licencia-activada'] === true, 'el propietario activó la licencia comprada desde Ajustes');
+    verificar(
+      primera.pantallas.licenciaActiva?.modo === 'ACTIVA' && primera.pantallas.licenciaActiva?.titular === 'maria@kiosco-el-sol.com',
+      'la licencia quedó activa a nombre del comprador',
+    );
     verificar(/^([0-9A-Z]{4}-){6}[0-9A-Z]{4}$/.test(claveCopias ?? ''), 'se mostró la clave de recuperación de las copias');
     verificar(primera.pantallas.archivosPendrive?.length === 1, `la copia quedó en el pendrive (${primera.pantallas.archivosPendrive})`);
     verificar(primera.pantallas.copiaCifrada === true, 'la copia está cifrada: no se lee ningún dato del comercio');
@@ -592,6 +696,10 @@ try {
       'antes de restaurar se guardó una copia de los datos que había',
     );
     verificar(cuarta.info?.datos.base.cierreAnteriorLimpio === true, 'la base restaurada abre sin aviso de cierre inesperado');
+    verificar(cuarta.pantallas.licenciaTrasRestaurar === 'ACTIVA', 'restaurar una copia no toca la licencia de la PC');
+    for (const [nombre] of PASOS_BAJA) verificar(cuarta.pantallas[nombre] === true, `licencia dada de baja: ${nombre}`);
+    verificar(cuarta.pantallas.ventaEnConsulta?.error?.codigo === 'SIN_LICENCIA', 'en modo consulta no se registran operaciones nuevas');
+    verificar(cuarta.pantallas.listarEnConsulta === true, 'en modo consulta se pueden ver los datos');
   }
 
   console.log(`\nPrueba de punta a punta: OK · Electron ${segunda.info.datos.versiones.electron} · SQLite ${segunda.info.datos.versiones.sqlite}`);
@@ -601,4 +709,7 @@ try {
 } finally {
   rmSync(datos, { recursive: true, force: true });
   rmSync(pendrive, { recursive: true, force: true });
+  servidorLicencias.kill('SIGTERM');
+  await new Promise((r) => servidorLicencias.on('exit', r));
+  postgres.detener();
 }

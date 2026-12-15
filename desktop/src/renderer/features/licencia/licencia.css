@@ -1,0 +1,124 @@
+/* Activación, aviso de prueba o modo consulta y Ajustes › Licencia. */
+
+.activacion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.activacion--una {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.activacion > .aviso {
+  grid-column: 1 / -1;
+}
+
+.activacion__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--background-secondary);
+}
+
+.activacion__opcion h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.activacion__opcion p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.activacion__opcion .boton {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.aviso-licencia {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aviso-licencia .boton {
+  flex-shrink: 0;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.aviso-licencia--prueba {
+  background: var(--color-primary-bg);
+  color: #8a3b06;
+}
+
+.aviso-licencia--consulta {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.licencia__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.licencia__estado > strong {
+  flex-basis: 100%;
+  font-size: 15px;
+}
+
+.licencia__estado--activa {
+  background: #e8f7ee;
+  color: #166534;
+}
+
+.licencia__estado--prueba {
+  background: var(--color-primary-bg);
+  color: #8a3b06;
+}
+
+.licencia__estado--consulta {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.licencia__estado dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+  flex: 1;
+}
+
+.licencia__estado dt {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.licencia__estado dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .activacion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
