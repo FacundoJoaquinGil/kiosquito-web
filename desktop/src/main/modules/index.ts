@@ -12,6 +12,8 @@ import { manejadoresCaja } from './caja/canales';
 import { RepositorioCaja } from './caja/repositorio';
 import { ServicioCaja } from './caja/servicio';
 import { manejadoresComercio } from './comercio/canales';
+import { manejadoresDevoluciones } from './devoluciones/canales';
+import { ServicioDevoluciones } from './devoluciones/servicio';
 import { RepositorioComercio } from './comercio/repositorio';
 import { ServicioComercio } from './comercio/servicio';
 import { manejadoresProductos } from './productos/canales';
@@ -44,6 +46,11 @@ export function crearManejadores(
   const limite = new LimiteIntentos(opciones.ahora);
   const repositorioProductos = new RepositorioProductos(base);
   const caja = new ServicioCaja(new RepositorioCaja(base), opciones.fecha);
+  const repositorioVentas = new RepositorioVentas(base);
+  const ventas = new ServicioVentas(repositorioVentas, repositorioProductos, caja, {
+    ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
+    ...(opciones.alTerminarPasoVenta ? { alTerminarPaso: opciones.alTerminarPasoVenta } : {}),
+  });
   return {
     ...manejadoresSistema(sistema),
     ...manejadoresComercio(new ServicioComercio(repositorioComercio, sesion)),
@@ -51,11 +58,7 @@ export function crearManejadores(
     ...manejadoresProductos(new ServicioProductos(repositorioProductos)),
     ...manejadoresStock(new ServicioStock(repositorioProductos)),
     ...manejadoresCaja(caja),
-    ...manejadoresVentas(
-      new ServicioVentas(new RepositorioVentas(base), repositorioProductos, caja, {
-        ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
-        ...(opciones.alTerminarPasoVenta ? { alTerminarPaso: opciones.alTerminarPasoVenta } : {}),
-      }),
-    ),
+    ...manejadoresVentas(ventas),
+    ...manejadoresDevoluciones(new ServicioDevoluciones(repositorioVentas, ventas, repositorioProductos, caja, opciones.fecha)),
   };
 }

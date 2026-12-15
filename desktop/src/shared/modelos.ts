@@ -187,10 +187,43 @@ export interface ItemVenta {
   cantidadMilesimas: number;
   subtotalCentavos: number;
   cantidadDevueltaMilesimas: number;
+  /** Suma de lo reintegrado por este ítem en devoluciones anteriores. */
+  importeDevueltoCentavos: number;
+}
+
+export const TIPOS_DEVOLUCION = ['CANCELACION', 'DEVOLUCION'] as const;
+export type TipoDevolucion = (typeof TIPOS_DEVOLUCION)[number];
+
+export interface ItemDevuelto {
+  itemVentaId: number;
+  nombre: string;
+  unidad: UnidadVenta;
+  cantidadMilesimas: number;
+  importeCentavos: number;
+  reponeStock: boolean;
+}
+
+export interface Devolucion {
+  id: number;
+  ventaId: number;
+  tipo: TipoDevolucion;
+  motivo: string;
+  importeCentavos: number;
+  /** El reintegro se hace por el medio de pago de la venta. */
+  metodoPago: MetodoPago;
+  /** En efectivo siempre true (sale de la caja). En tarjeta o transferencia, lo indica el propietario. */
+  reintegroEntregado: boolean;
+  reintegroEntregadoEn: string | null;
+  items: ItemDevuelto[];
+  rol: 'OWNER' | 'EMPLOYEE';
+  fecha: string;
 }
 
 export interface Venta extends ResumenVenta {
   items: ItemVenta[];
+  devoluciones: Devolucion[];
+  /** Total menos lo reintegrado. */
+  totalNetoCentavos: number;
   pagaConCentavos: number | null;
   vueltoCentavos: number | null;
   sesionCajaId: number;
@@ -202,7 +235,7 @@ export interface ResumenDelDia {
   porMetodo: Record<MetodoPago, number>;
 }
 
-export type TipoMovimientoRegistro = 'VENTA' | 'INGRESO' | 'EGRESO';
+export type TipoMovimientoRegistro = 'VENTA' | 'INGRESO' | 'EGRESO' | 'DEVOLUCION';
 
 /** Una línea del registro del día: ventas y movimientos manuales de caja. */
 export interface MovimientoRegistro {

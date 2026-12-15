@@ -12,6 +12,7 @@ import type {
   ResumenVenta,
   SesionCaja,
   Venta,
+  Devolucion,
 } from './modelos';
 import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
@@ -267,6 +268,46 @@ export interface PaginaVentas {
 }
 
 /* ------------------------------------------------------------------ */
+/* Cancelaciones y devoluciones                                        */
+/* ------------------------------------------------------------------ */
+
+const claveIdempotencia = z
+  .string()
+  .min(8)
+  .max(64)
+  .regex(/^[A-Za-z0-9-]+$/);
+
+export const esquemaDevolucion = z.discriminatedUnion('tipo', [
+  /** Anula la venta entera: todo vuelve al stock y se reintegra el total. */
+  z.object({
+    tipo: z.literal('CANCELACION'),
+    claveIdempotencia,
+    ventaId: id,
+    motivo: textoObligatorio(150),
+    /** Solo tarjeta o transferencia: si el dinero ya se le devolvió al cliente. */
+    reintegroEntregado: z.boolean(),
+  }),
+  /** Devuelve parte o todo, por ítem. */
+  z.object({
+    tipo: z.literal('DEVOLUCION'),
+    claveIdempotencia,
+    ventaId: id,
+    items: z
+      .array(z.object({ itemVentaId: id, cantidadMilesimas: milesimasPositivas, reponerStock: z.boolean() }))
+      .min(1)
+      .max(MAXIMO_ITEMS_VENTA),
+    motivo: textoObligatorio(150),
+    reintegroEntregado: z.boolean(),
+  }),
+]);
+export type NuevaDevolucion = z.input<typeof esquemaDevolucion>;
+
+export interface ResultadoDevolucion {
+  venta: Venta;
+  devolucion: Devolucion;
+}
+
+/* ------------------------------------------------------------------ */
 /* Tipos de salida                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -330,6 +371,8 @@ export interface MapaApi {
   'ventas:obtener': { entrada: { id: number }; salida: Venta };
   'ventas:resumenDelDia': { entrada: void; salida: ResumenDelDia };
   'registro:delDia': { entrada: void; salida: MovimientoRegistro[] };
+  'devoluciones:registrar': { entrada: NuevaDevolucion; salida: ResultadoDevolucion };
+  'devoluciones:marcarEntregado': { entrada: { devolucionId: number }; salida: Venta };
 }
 
 /* ------------------------------------------------------------------ */
@@ -387,6 +430,9 @@ export const CONTRATOS = {
   'ventas:resumenDelDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
   // Registro del día: ventas e ingresos/egresos de caja de hoy, para ambos roles.
   'registro:delDia': { entrada: sinEntrada, acceso: CUALQUIER_SESION },
+  // Cancelaciones y devoluciones: solo el propietario (matriz de permisos aprobada).
+  'devoluciones:registrar': { entrada: esquemaDevolucion, acceso: SOLO_PROPIETARIO },
+  'devoluciones:marcarEntregado': { entrada: z.object({ devolucionId: id }), acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */

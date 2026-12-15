@@ -100,6 +100,14 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'ventas:obtener': { id: 1 },
   'ventas:resumenDelDia': undefined,
   'registro:delDia': undefined,
+  'devoluciones:registrar': {
+    tipo: 'CANCELACION',
+    claveIdempotencia: 'prueba-permisos-dev',
+    ventaId: 1,
+    motivo: 'Error de cobro',
+    reintegroEntregado: true,
+  },
+  'devoluciones:marcarEntregado': { devolucionId: 1 },
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -298,6 +306,8 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
         'stock:ajustar',
         'stock:corregir',
         'caja:historial',
+        'devoluciones:registrar',
+        'devoluciones:marcarEntregado',
       ]),
     );
     // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.

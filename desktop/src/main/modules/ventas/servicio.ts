@@ -168,16 +168,20 @@ export class ServicioVentas {
     return this.armarVenta(fila);
   }
 
+  /**
+   * Lo vendido hoy, neto: ventas del día menos cancelaciones y devoluciones registradas hoy
+   * (aunque la venta sea de otro día). Así ningún día cambia después de cerrado.
+   */
   resumenDelDia(): ResumenDelDia {
     const { desde, hasta } = rangoDelDia(this.ahora());
     const porMetodo = Object.fromEntries(METODOS_PAGO.map((m) => [m, 0])) as ResumenDelDia['porMetodo'];
-    let totalVendidoCentavos = 0;
     let cantidadVentas = 0;
     for (const fila of this.ventas.totalesEntre(desde, hasta)) {
-      porMetodo[fila.metodo_pago] = fila.total;
-      totalVendidoCentavos += fila.total;
+      porMetodo[fila.metodo_pago] += fila.total;
       cantidadVentas += fila.cantidad;
     }
+    for (const fila of this.ventas.devolucionesTotalesEntre(desde, hasta)) porMetodo[fila.metodo_pago] -= fila.total;
+    const totalVendidoCentavos = METODOS_PAGO.reduce((suma, m) => suma + porMetodo[m], 0);
     return { totalVendidoCentavos, cantidadVentas, porMetodo };
   }
 
@@ -195,7 +199,18 @@ export class ServicioVentas {
         importeCentavos: fila.total_centavos,
       };
     });
-    return [...ventas, ...this.caja.movimientosDelDia()].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const devoluciones: MovimientoRegistro[] = this.ventas.devolucionesEntre(desde, hasta).map((d) => ({
+      id: `devolucion-${d.id}-venta-${d.ventaId}`,
+      tipo: 'DEVOLUCION',
+      descripcion:
+        d.tipo === 'CANCELACION'
+          ? `Cancelación de la venta #${d.numeroVenta}`
+          : `Devolución de la venta #${d.numeroVenta}: ${d.items.map((i) => i.nombre).join(', ')}`,
+      detalle: `${d.motivo} · ${NOMBRE_METODO_PAGO[d.metodoPago]}${d.reintegroEntregado ? '' : ' · reintegro pendiente'}`,
+      fecha: d.fecha,
+      importeCentavos: d.importeCentavos,
+    }));
+    return [...ventas, ...devoluciones, ...this.caja.movimientosDelDia()].sort((a, b) => b.fecha.localeCompare(a.fecha));
   }
 
   private resumir(fila: FilaVenta): ResumenVenta {
@@ -221,10 +236,19 @@ export class ServicioVentas {
     };
   }
 
+  /** La venta completa, sin control de rol (para otros servicios del proceso principal). */
+  detalle(id: number): Venta | undefined {
+    const fila = this.ventas.venta(id);
+    return fila ? this.armarVenta(fila) : undefined;
+  }
+
   private armarVenta(fila: FilaVenta): Venta {
+    const devoluciones = this.ventas.devolucionesDeVenta(fila.id);
     return {
       ...this.resumir(fila),
       items: this.ventas.items(fila.id),
+      devoluciones,
+      totalNetoCentavos: fila.total_centavos - devoluciones.reduce((suma, d) => suma + d.importeCentavos, 0),
       pagaConCentavos: fila.paga_con_centavos,
       vueltoCentavos: fila.paga_con_centavos === null ? null : fila.paga_con_centavos - fila.total_centavos,
       sesionCajaId: fila.sesion_caja_id,
