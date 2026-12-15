@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #333; background: #f8fafc; }
 h1 { font-size: 20px; margin: 0 0 8px; }
@@ -9,6 +10,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.secundario, nav button { background: transparent; color: #333; border: 1px solid #d5dde5; }
 nav button.activa { background: #fef0e7; border-color: #fa7317; color: #8a3b06; }
 button.chico { padding: 4px 10px; font-size: 13px; }
+button.peligro { background: transparent; color: #b42318; border: 1px solid #f1b5af; }
 .ingreso { display: grid; place-items: center; min-height: 100vh; }
 .tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; width: 360px; }
 .panel { padding: 0 24px 24px; }

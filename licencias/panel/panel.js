@@ -24,10 +24,10 @@ function celda(fila, texto, clase) {
   return td;
 }
 
-function boton(td, texto, accion, deshabilitado = false) {
+function boton(td, texto, accion, deshabilitado = false, peligro = false) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'chico';
+  b.className = peligro ? 'chico peligro' : 'chico';
   b.textContent = texto;
   b.disabled = deshabilitado;
   b.addEventListener('click', () => accion().catch((e) => ($('error-general').textContent = e.message)));
@@ -57,7 +57,7 @@ async function cargarLicencias() {
         if (!motivo) return;
         await api(`/licencias/${l.id}/revocar`, { method: 'POST', body: JSON.stringify({ motivo }) });
         await cargarLicencias();
-      });
+      }, false, true);
     }
     cuerpo.appendChild(fila);
   }
