@@ -218,6 +218,7 @@ async function iniciar(): Promise<void> {
     crearProcesador({
       manejadores,
       bloqueo: (canal) => actualizaciones.bloqueo(canal) ?? respaldos.bloqueo(canal) ?? licencia.bloqueo(canal),
+      antesDelBloqueo: (canal) => respaldos.antesDelBloqueo(canal),
       rolActual: () => sesion.rol(),
       remitenteValido: (remitente) =>
         ventana !== null && remitente.id === ventana.webContents.id && esOrigenPropio(remitente.url, urlDesarrollo),
@@ -305,6 +306,7 @@ async function abrirDatos(
     });
     const arranque = sistema.registrarArranque();
     if (!arranque.cierreAnteriorLimpio) registro.aviso('La sesión anterior no se cerró normalmente; integridad verificada');
+    if (arranque.sinEspacio) registro.aviso('Disco lleno al iniciar: solo consultas hasta liberar espacio');
     return { db: base, sistema };
   } catch (error) {
     db?.close();

@@ -24,6 +24,13 @@ export interface DatosEntorno {
 
 export interface ResultadoArranque {
   cierreAnteriorLimpio: boolean;
+  /** No se pudo escribir la marca de inicio porque el disco está lleno. */
+  sinEspacio?: boolean;
+}
+
+function esDiscoLleno(error: unknown): boolean {
+  const codigo = (error as { code?: unknown } | null)?.code;
+  return codigo === 'SQLITE_FULL' || codigo === 'ENOSPC';
 }
 
 export class ServicioSistema {
@@ -57,10 +64,18 @@ export class ServicioSistema {
       }
     }
 
-    this.db.transaction(() => {
-      this.repositorio.guardar(CLAVE_CIERRE_LIMPIO, '0');
-      this.repositorio.guardar(CLAVE_ULTIMO_ARRANQUE, new Date().toISOString());
-    })();
+    try {
+      this.db.transaction(() => {
+        this.repositorio.guardar(CLAVE_CIERRE_LIMPIO, '0');
+        this.repositorio.guardar(CLAVE_ULTIMO_ARRANQUE, new Date().toISOString());
+      })();
+    } catch (error) {
+      // Con el disco lleno la marca no se puede escribir, pero eso no impide abrir: el resto de la
+      // app ya rechaza lo que escribe y deja consultar (etapa 11). Sin la marca, un corte posterior
+      // no dispara la verificación de integridad del próximo inicio; SQLite igual revierte lo incompleto.
+      if (!esDiscoLleno(error)) throw error;
+      return { cierreAnteriorLimpio: this.cierreAnteriorLimpio, sinEspacio: true };
+    }
 
     return { cierreAnteriorLimpio: this.cierreAnteriorLimpio };
   }
@@ -72,7 +87,12 @@ export class ServicioSistema {
 
   /** Se llama al salir normalmente. Vacía el WAL para dejar la base en un solo archivo. */
   marcarCierreLimpio(): void {
-    this.repositorio.guardar(CLAVE_CIERRE_LIMPIO, '1');
+    try {
+      this.repositorio.guardar(CLAVE_CIERRE_LIMPIO, '1');
+    } catch (error) {
+      // Disco lleno: sin la marca, el próximo inicio verifica la integridad (más lento, no peor).
+      if (!esDiscoLleno(error)) throw error;
+    }
     this.db.pragma('wal_checkpoint(TRUNCATE)');
   }
 

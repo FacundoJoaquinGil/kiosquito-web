@@ -43,6 +43,8 @@ export const DISCO_CRITICO_BYTES = 100 * MIB;
 /** Por debajo de esto se avisa (o del doble del tamaño de la base, si es mayor). */
 export const DISCO_BAJO_BYTES = 1024 * MIB;
 const VIGENCIA_DISCO_MS = 30_000;
+/** Con el disco crítico, cada cuánto se puede volver a medir antes de una operación que escribe. */
+const RELECTURA_CRITICO_MS = 3_000;
 const CLAVE_LIMITE = 'copias';
 const CLAVE_RESTAURACION = 'ultima_restauracion';
 
@@ -183,6 +185,7 @@ export class ServicioRespaldos {
   private restauracionLista = false;
   private archivoElegido: { ruta: string; cabecera: Cabecera } | null = null;
   private discoCache: { estado: EstadoDisco; en: number } | null = null;
+  private relecturaDisco: Promise<void> | null = null;
 
   constructor(
     private readonly db: Base,
@@ -551,6 +554,23 @@ export class ServicioRespaldos {
     const estado: EstadoDisco = { nivel, libreBytes, baseBytes };
     this.discoCache = { estado, en: ahora };
     return estado;
+  }
+
+  /**
+   * Con el disco en «crítico», antes de rechazar algo que escribe se vuelve a medir el espacio (a lo
+   * sumo cada pocos segundos): así, apenas se libera lugar, la próxima venta pasa sin esperar al
+   * control periódico ni reiniciar (etapa 11).
+   */
+  async antesDelBloqueo(canal: Canal): Promise<void> {
+    const cache = this.discoCache;
+    if (cache?.estado.nivel !== 'CRITICO' || PERMITIDOS_SIN_ESPACIO.has(canal)) return;
+    if (Date.now() - cache.en < RELECTURA_CRITICO_MS) return;
+    this.relecturaDisco ??= this.disco(true)
+      .then(() => undefined, () => undefined)
+      .finally(() => {
+        this.relecturaDisco = null;
+      });
+    await this.relecturaDisco;
   }
 
   /**

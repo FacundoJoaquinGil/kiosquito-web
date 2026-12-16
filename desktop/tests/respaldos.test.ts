@@ -6,7 +6,7 @@ import { randomBytes } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import Database from 'better-sqlite3';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Resultado } from '../src/shared/errores';
 import type { EstadoRespaldos, InfoCopia, Producto, RespaldoRegistrado } from '../src/shared/modelos';
@@ -187,6 +187,7 @@ describe('copias y restauración desde la aplicación', () => {
     procesar = crearProcesador({
       manejadores: modulos.manejadores,
       bloqueo: (canal) => modulos.respaldos.bloqueo(canal),
+      antesDelBloqueo: (canal) => modulos.respaldos.antesDelBloqueo(canal),
       rolActual: () => sesion.rol(),
       remitenteValido: () => true,
       registrarError: () => undefined,
@@ -549,5 +550,21 @@ describe('copias y restauración desde la aplicación', () => {
     expect((await crearProducto('Alfajor')).nombre).toBe('Alfajor');
     libre = () => null;
     expect(await respaldos.disco(true)).toMatchObject({ nivel: 'DESCONOCIDO' });
+  });
+
+  it('al liberar espacio, la operación siguiente pasa sin esperar al control periódico', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      libre = () => 10 * 1024 * 1024;
+      expect(await respaldos.disco(true)).toMatchObject({ nivel: 'CRITICO' });
+      libre = () => 50 * GIB;
+      // Recién medido: no se vuelve a medir enseguida.
+      expect(await llamar('categorias:crear', { nombre: 'Golosinas' })).toMatchObject({ ok: false, error: { codigo: 'DISCO_LLENO' } });
+      vi.advanceTimersByTime(3_100);
+      expect((await llamar('categorias:crear', { nombre: 'Golosinas' })).ok).toBe(true);
+      expect(await datos('sistema:disco')).toMatchObject({ nivel: 'OK' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

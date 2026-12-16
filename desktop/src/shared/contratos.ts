@@ -608,6 +608,8 @@ export const PERMITIDOS_SIN_ESPACIO: ReadonlySet<Canal> = new Set<Canal>([
   'acceso:perfil',
   'acceso:iniciarSesion',
   'acceso:cerrarSesion',
+  // Solo lee: sin esto, con el disco lleno la pantalla no sabe si puede abrir (etapa 11).
+  'licencia:estado',
   'categorias:listar',
   'productos:listar',
   'stock:movimientos',

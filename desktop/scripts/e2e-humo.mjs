@@ -273,6 +273,7 @@ async function abrirYLeer(capturar, textoInicial) {
         await pasos(PASOS_CAJA.slice(0, 2));
         pantallas.avisoCajaOculto = await cdp.evaluar("!document.querySelector('.aviso-caja')");
         await pasos(PASOS_CAJA.slice(2));
+        pantallas.focoCobro = await cdp.evaluar('document.body.dataset.focoCobro');
         const historial = await cdp.evaluar('window.kiosquito.caja.historial({})');
         pantallas.cierre = historial?.datos?.sesiones?.[0];
         pantallas.listaVentas = (await cdp.evaluar('window.kiosquito.ventas.listar({})'))?.datos?.ventas;
@@ -600,6 +601,8 @@ const PASOS_CAJA = [
   ['venta-kilo', "await escribir('.ventas-buscador input', 'queso'); await tecla('.ventas-buscador input', 'Enter'); await esperarMs(200);", 'Peso en gramos'],
   ['venta-kilo-agregado', "await escribirEn('#formulario-peso input', 0, '250'); await clic('.modal__pie .boton--primario'); await esperarMs(200);", '4 productos'],
   ['venta-cobro', "await tecla(null, 'F2'); await esperarMs(200);", 'Paga con'],
+  // Con F2 el foco pasa al panel de cobro: así Enter confirma sin tocar el mouse.
+  ['venta-cobro-foco', "document.body.dataset.focoCobro = document.activeElement?.closest('.finalizar-venta') ? 'si' : 'no';", 'Paga con'],
   ['venta-vuelto', "await escribirEn('.finalizar-paga-con input', 0, '10000');", 'Vuelto'],
   ['venta-confirmada', "await tecla('.finalizar-paga-con input', 'Enter'); await esperarMs(600);", 'Venta #1 registrada'],
   [
@@ -661,6 +664,7 @@ try {
     verificar(primera.pantallas.categoriaAlfajor === 'Golosinas', 'la categoría creada desde el formulario quedó asignada');
     for (const [nombre] of PASOS_CAJA) verificar(primera.pantallas[nombre] === true, `caja: ${nombre}`);
     verificar(primera.pantallas.avisoCajaOculto === true, 'al abrir la caja desde la venta, el aviso desaparece');
+    verificar(primera.pantallas.focoCobro === 'si', `con F2 el foco pasa al cobro y Enter confirma (${primera.pantallas.focoCobro})`);
     const cierre = primera.pantallas.cierre;
     const [tarjeta, efectivo] = primera.pantallas.listaVentas ?? [];
     verificar(primera.pantallas.listaVentas?.length === 2, `doble Enter al cobrar con tarjeta registró una sola venta (${primera.pantallas.listaVentas?.length} ventas)`);

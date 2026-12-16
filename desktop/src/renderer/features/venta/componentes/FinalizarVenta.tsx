@@ -3,7 +3,7 @@
  * En efectivo, «paga con» es opcional y muestra el vuelto. Al elegir efectivo con el
  * teclado, el foco pasa a «paga con»; Escape desde ahí vuelve a los medios de pago.
  */
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import { formatearDinero, parsearImporte } from '../../../../shared/dinero';
 import { METODOS_PAGO, NOMBRE_METODO_PAGO, type MetodoPago } from '../../../../shared/modelos';
@@ -41,6 +41,12 @@ export default function FinalizarVenta({
   const efectivo = metodoPago === 'EFECTIVO';
   const puedeConfirmar = !enviando && !(efectivo && (pagaConInvalido || noAlcanza));
 
+  // React solo aplica autoFocus a campos y botones: el panel se enfoca a mano para que
+  // Enter confirme apenas se abre el cobro con F2 (si no, el foco queda en el buscador).
+  useEffect(() => {
+    panel.current?.focus();
+  }, []);
+
   function confirmar() {
     if (puedeConfirmar) onConfirmar(efectivo ? pagaConCentavos : null);
   }
@@ -64,7 +70,7 @@ export default function FinalizarVenta({
   }
 
   return (
-    <div className="finalizar-venta" ref={panel} tabIndex={-1} onKeyDown={teclas} autoFocus aria-label="Cobro">
+    <div className="finalizar-venta" ref={panel} tabIndex={-1} onKeyDown={teclas} aria-label="Cobro">
       <div className="finalizar-venta-header">
         <h3>Cobrar</h3>
         <p>Elegí el medio de pago y confirmá con Enter.</p>

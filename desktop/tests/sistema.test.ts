@@ -41,6 +41,23 @@ describe('sistema', () => {
     db.close();
   });
 
+  it('con el disco lleno abre igual (solo consultas) y no confunde otros errores', async () => {
+    const { db, servicio } = await abrirServicio();
+    const original = db.transaction.bind(db);
+    const lleno = Object.assign(new Error('database or disk is full'), { code: 'SQLITE_FULL' });
+    db.transaction = (() => () => {
+      throw lleno;
+    }) as unknown as typeof db.transaction;
+    expect(servicio.registrarArranque()).toEqual({ cierreAnteriorLimpio: true, sinEspacio: true });
+
+    db.transaction = (() => () => {
+      throw Object.assign(new Error('otro'), { code: 'SQLITE_IOERR' });
+    }) as unknown as typeof db.transaction;
+    expect(() => servicio.registrarArranque()).toThrow('otro');
+    db.transaction = original;
+    db.close();
+  });
+
   it('reconoce un cierre normal', async () => {
     let { db, servicio } = await abrirServicio();
     servicio.registrarArranque();

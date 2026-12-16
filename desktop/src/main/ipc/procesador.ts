@@ -38,6 +38,8 @@ export interface DependenciasProcesador {
   registrarError: (mensaje: string, datos?: unknown) => void;
   /** Rechaza el canal con un error si hay un bloqueo general (por ejemplo, disco casi lleno). */
   bloqueo?: (canal: Canal) => ErrorDominio | null;
+  /** Antes de mirar los bloqueos: deja actualizar lo que estos usan (por ejemplo, el espacio libre). */
+  antesDelBloqueo?: (canal: Canal) => Promise<void>;
 }
 
 const MENSAJE_INTERNO = 'Ocurrió un error inesperado. Probá de nuevo; si se repite, avisá al soporte.';
@@ -71,6 +73,7 @@ export function crearProcesador(dependencias: DependenciasProcesador) {
     const validacion = contrato.entrada.safeParse(entrada);
     if (!validacion.success) return fallo('ENTRADA_INVALIDA', 'Los datos enviados no son válidos.');
 
+    await dependencias.antesDelBloqueo?.(canal);
     const bloqueo = dependencias.bloqueo?.(canal);
     if (bloqueo) return fallo(bloqueo.codigo, bloqueo.message);
 
