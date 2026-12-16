@@ -65,6 +65,11 @@ export interface OpcionesLicencia {
   app: { version: string; variante: 'moderno' | 'clasico' };
   ahora?: () => Date;
   registrar?: (mensaje: string, datos?: unknown) => void;
+  /**
+   * Compilación de medición (etapa 11): funciona sin licencia hasta esta fecha y después queda en
+   * modo consulta. Nunca se usa en los instaladores que se distribuyen.
+   */
+  medicionHasta?: string | null;
 }
 
 interface ContextoRol {
@@ -157,7 +162,17 @@ export class ServicioLicencia {
       servidorConfigurado: this.opciones.verificador.hayClaves && this.opciones.transporte !== null,
     };
     let estado: EstadoLicencia = base;
-    if (huella === null) {
+    if (this.opciones.medicionHasta) {
+      const restante = Date.parse(this.opciones.medicionHasta) - this.ahoraEfectivo(null);
+      estado = {
+        ...base,
+        modo: 'MEDICION',
+        puedeOperar: restante > 0,
+        titular: 'Compilación de medición',
+        venceEn: this.opciones.medicionHasta,
+        diasRestantes: Math.max(0, Math.ceil(restante / DIA_MS)),
+      };
+    } else if (huella === null) {
       estado = { ...base, modo: 'SIN_HUELLA' };
     } else if (documento && documento.tipo !== 'BAJA') {
       const titular = documento.tipo === 'LICENCIA' ? documento.cliente : documento.email;
@@ -194,6 +209,8 @@ export class ServicioLicencia {
       // La prueba puede vencer con la app abierta: se recalcula en el momento.
       if (estado.modo === 'PRUEBA' && estado.venceEn && Date.parse(estado.venceEn) <= this.ahoraEfectivo(null)) {
         this.estadoActual = { ...estado, modo: 'PRUEBA_VENCIDA', puedeOperar: false, diasRestantes: 0 };
+      } else if (estado.modo === 'MEDICION' && estado.venceEn && Date.parse(estado.venceEn) <= this.ahoraEfectivo(null)) {
+        this.estadoActual = { ...estado, puedeOperar: false, diasRestantes: 0 };
       } else {
         return null;
       }
@@ -203,6 +220,7 @@ export class ServicioLicencia {
       BAJA: 'La licencia de esta PC fue dada de baja.',
       OTRA_PC: 'La licencia guardada es de otra computadora.',
       SIN_HUELLA: 'No se pudieron leer los datos de esta computadora para verificar la licencia.',
+      MEDICION: 'Venció la compilación de medición.',
     };
     const motivo = motivos[this.estadoActual!.modo] ?? 'Esta PC no tiene una licencia activa.';
     return new ErrorDominio(

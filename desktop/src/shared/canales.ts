@@ -64,6 +64,11 @@ export const CANALES = [
   'actualizaciones:buscar',
   'actualizaciones:descargar',
   'actualizaciones:instalar',
+  'medicion:estado',
+  'medicion:registrar',
+  'medicion:cargarProductos',
+  'medicion:simularJornada',
+  'medicion:abrirCarpeta',
 ] as const;
 
 export type Canal = (typeof CANALES)[number];

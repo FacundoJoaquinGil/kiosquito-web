@@ -243,6 +243,40 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
 - Compilación: `KIOSQUITO_URL_ACTUALIZACIONES` (opcional) y `KIOSQUITO_CLAVE_PUBLICA_ACTUALIZACIONES`.
   Sin empaquetar se confía además en la clave de desarrollo de `tests/fijas`.
 
+## Medición y pruebas de resistencia (etapa 11)
+
+- **Compilación de medición** (`KIOSQUITO_MEDICION=1 npm run build` / `npm run empaquetar`, o en la CI
+  «Run workflow» con *medicion* marcado): funciona **30 días** desde la compilación sin licencia, con un
+  aviso rojo «no distribuir»; el instalador se llama `…-MEDICION-no-distribuir.exe` y el artefacto de la
+  CI se borra a los 7 días. No es para vender: es para medir en el equipo de referencia.
+- **Qué anota:** tiempo de inicio (`medicion-inicio.csv`), memoria por proceso y memoria libre de la PC
+  cada 5 minutos (`medicion-memoria.csv`) y tiempos de cada operación (`medicion-tiempos.csv`: promedio,
+  95 % y máximo; incluye la búsqueda en Ventas medida hasta que se ve en pantalla). Todo en
+  `%APPDATA%\Kiosquito\registros`. Ajustes › Medición muestra las cifras y permite cargar 10.000
+  productos de prueba, simular una jornada de 300 ventas y abrir la carpeta.
+- **Uso continuo:** `xvfb-run -a node scripts/uso-continuo.mjs --minutos 30 [--productos 10000] [--clasico]`
+  maneja la interfaz real como un mostrador (escanea, cobra con F2 + Enter, recorre pantallas, cancela
+  y hace copias) y anota memoria y tiempos por minuto en `.tmp/uso-continuo.csv`.
+- **Cortes de luz:** `xvfb-run -a node scripts/cortes-de-luz.mjs --cortes 20` mata la app entera
+  (SIGKILL) mientras vende, copia al pendrive o carga 5000 productos, y después de cada corte revisa la
+  base desde otro proceso: integridad, ninguna venta confirmada perdida, nada a medias (totales, ítems,
+  cadena de stock, números sin huecos), carga masiva entera o nada, sin copias a medias en el pendrive.
+- **Disco lleno de verdad (Linux):** `xvfb-run -a node scripts/disco-lleno.mjs --carpeta /tmp/lleno`
+  con un tmpfs de 300 MB montado ahí: lo llena mientras se vende, comprueba el rechazo con
+  `DISCO_LLENO`, el aviso, que abre y deja consultar con el disco lleno y que al liberar espacio se
+  vuelve a vender sin reiniciar.
+- Las tres usan la compilación de medición (no piden licencia) y `scripts/app-prueba.mjs`.
+- **Lo que encontraron y se corrigió:**
+  - Con 10.000 productos la pantalla de Ventas dibujaba todas las tarjetas: más de 1,2 GB en la ventana
+    y búsquedas de 150 ms. Ahora se dibujan de a 60 (`useDeAPoco`): unos 300 MB estables en 25 minutos
+    de uso y búsquedas de 20 ms.
+  - Al abrir el cobro con F2 el foco quedaba en el buscador y Enter no cobraba (`autoFocus` no se
+    aplica a un `div`). Ahora el panel toma el foco; la prueba de humo lo comprueba.
+  - Con el disco lleno Kiosquito **no abría** (la marca de inicio no se podía escribir). Ahora abre en
+    modo consulta, y el estado de la licencia se puede leer sin espacio.
+  - Después de liberar espacio seguía rechazando hasta el control siguiente. Ahora, con el disco en
+    «crítico», se vuelve a medir antes de rechazar (como mucho cada 3 s).
+
 ## Pendiente de la etapa 0
 
 - Medición en el equipo de referencia (Windows 7, 4 GB, disco mecánico): memoria, tiempo de inicio y prueba de los instaladores clásicos de 32 y 64 bits. La pantalla de diagnóstico muestra los datos a anotar.

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 
 import SeccionActualizaciones from '../actualizaciones/SeccionActualizaciones';
 import SeccionLicencia from '../licencia/SeccionLicencia';
+import SeccionMedicion from '../medicion/SeccionMedicion';
 import RestaurarCopia from '../respaldos/RestaurarCopia';
 import SeccionCopias from '../respaldos/SeccionCopias';
 import Seccion from './Seccion';
@@ -29,6 +30,7 @@ export default function PaginaConfiguracion() {
       </header>
 
       <div className="configuracion__secciones">
+        <SeccionMedicion />
         <SeccionLicencia />
         <SeccionComercio />
         <SeccionCopias />

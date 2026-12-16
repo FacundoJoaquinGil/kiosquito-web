@@ -12,7 +12,7 @@ import os from 'os';
 import path from 'path';
 import { spawn } from 'child_process';
 import fs from 'fs';
-import { app, dialog, type BrowserWindow } from 'electron';
+import { app, dialog, shell, type BrowserWindow } from 'electron';
 
 import { ErrorDominio } from '../shared/errores';
 import { abrirBase, type Base } from './db/conexion';
@@ -26,6 +26,7 @@ import { crearModulos } from './modules';
 import { instaladorParaVolver, registrarInicio } from './modules/actualizaciones/guardado';
 import { CLAVE_DESARROLLO_ACTUALIZACIONES } from './modules/actualizaciones/manifiesto';
 import { ARGUMENTOS_INSTALADOR } from './modules/actualizaciones/servicio';
+import { memoriaDeProcesos } from './modules/medicion/servicio';
 import { CLAVE_DESARROLLO, Verificador, clavesDesdeTexto } from './modules/licencia/documento';
 import { registrarRestauracion } from './modules/respaldos/servicio';
 import { ServicioSistema } from './modules/sistema/servicio';
@@ -149,7 +150,16 @@ async function iniciar(): Promise<void> {
     ...clavesDesdeTexto(__CLAVES_ACTUALIZACIONES__),
     ...(enDesarrollo ? [CLAVE_DESARROLLO_ACTUALIZACIONES] : []),
   ];
-  const { manejadores, respaldos, licencia, actualizaciones } = crearModulos(db, sistema, sesion, {
+  // Compilación de medición (etapa 11): sin licencia durante 30 días desde que se compiló.
+  const medicionHasta = __MEDICION__ ? new Date(Date.parse(__FECHA_COMPILACION__) + 30 * 24 * 60 * 60_000).toISOString() : null;
+  const { manejadores, respaldos, licencia, actualizaciones, medicion } = crearModulos(db, sistema, sesion, {
+    medicion: {
+      activa: __MEDICION__,
+      venceEn: medicionHasta,
+      carpeta: rutas.registros,
+      memoria: () => memoriaDeProcesos(app.getAppMetrics()),
+      abrirCarpeta: (carpeta) => void shell.openPath(carpeta),
+    },
     actualizaciones: {
       carpeta: rutas.actualizaciones,
       versionActual: __VERSION_APP__,
@@ -169,6 +179,7 @@ async function iniciar(): Promise<void> {
       transporte: urlLicencias ? transporteElectron(urlLicencias) : null,
       app: { version: __VERSION_APP__, variante: varianteActual() },
       registrar: (mensaje, datos) => registro.info(mensaje, datos),
+      medicionHasta,
     },
     respaldos: {
       rutas: { base: rutas.base, internas: rutas.respaldosInternos, copias: rutas.copias },
@@ -221,6 +232,12 @@ async function iniciar(): Promise<void> {
     alMostrarse: () => {
       sistema.registrarVentanaLista(Date.now());
       registro.info('Ventana visible', { arranqueMs: Date.now() - inicioProceso });
+      const info = sistema.info();
+      medicion.registrarInicio(info.arranqueMs, {
+        version: info.version,
+        variante: info.variante,
+        cierreAnteriorLimpio: info.base.cierreAnteriorLimpio,
+      });
     },
   });
   ventana.on('closed', () => {
@@ -236,8 +253,10 @@ async function iniciar(): Promise<void> {
   app.on('window-all-closed', () => app.quit());
 
   const base = db;
+  medicion.iniciarVolcado();
   app.on('will-quit', () => {
     try {
+      medicion.volcar();
       sistema.marcarCierreLimpio();
       base.close();
       registro.info('Cierre limpio');

@@ -379,8 +379,9 @@ export interface InfoCopia {
  * - ACTIVA: licencia de esta PC. PRUEBA: prueba gratis vigente.
  * - SIN_LICENCIA, PRUEBA_VENCIDA, BAJA (dada de baja), OTRA_PC (archivo de otra PC) y
  *   SIN_HUELLA (no se pudo identificar la PC): modo consulta.
+ * - MEDICION: compilación de medición (etapa 11), sin licencia y con vencimiento propio.
  */
-export type ModoLicencia = 'ACTIVA' | 'PRUEBA' | 'SIN_LICENCIA' | 'PRUEBA_VENCIDA' | 'BAJA' | 'OTRA_PC' | 'SIN_HUELLA';
+export type ModoLicencia = 'ACTIVA' | 'PRUEBA' | 'SIN_LICENCIA' | 'PRUEBA_VENCIDA' | 'BAJA' | 'OTRA_PC' | 'SIN_HUELLA' | 'MEDICION';
 
 export interface EstadoLicencia {
   modo: ModoLicencia;
@@ -417,4 +418,39 @@ export interface EstadoActualizaciones {
   ultimaBusqueda: string | null;
   error: string | null;
   ultimoResultado: { tipo: 'ACTUALIZADA' | 'FALLIDA'; desde: string; hacia: string; en: string } | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Medición (solo en la compilación de medición)                       */
+/* ------------------------------------------------------------------ */
+
+export interface MemoriaMedida {
+  totalMb: number;
+  principalMb: number;
+  ventanaMb: number;
+  gpuMb: number;
+  otrosMb: number;
+  /** Memoria libre de toda la PC. */
+  libreSistemaMb: number;
+}
+
+export interface TiempoMedido {
+  nombre: string;
+  cantidad: number;
+  promedioMs: number;
+  p95Ms: number;
+  maximoMs: number;
+}
+
+export interface EstadoMedicion {
+  activa: boolean;
+  venceEn: string | null;
+  carpeta: string;
+  arranqueMs: number | null;
+  minutosAbierta: number;
+  memoria: MemoriaMedida | null;
+  baseMb: number;
+  tiempos: TiempoMedido[];
+  ultimaCarga: { cantidad: number; ms: number } | null;
+  ultimaJornada: { ventas: number; ms: number; promedioMs: number; p95Ms: number; maximoMs: number } | null;
 }

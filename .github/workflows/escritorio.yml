@@ -7,6 +7,11 @@ on:
   pull_request:
     paths: ['desktop/**', 'licencias/**', '.github/workflows/escritorio.yml']
   workflow_dispatch:
+    inputs:
+      medicion:
+        description: 'Compilación de medición (etapa 11): sin licencia 30 días, mide tiempos y memoria. No distribuir.'
+        type: boolean
+        default: false
 
 defaults:
   run:
@@ -91,11 +96,15 @@ jobs:
           # Firma de código (Authenticode): si el repositorio tiene el certificado como secreto, se firma.
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          # Solo al pedirla a mano desde Actions (workflow_dispatch): nunca en un push.
+          KIOSQUITO_MEDICION: ${{ github.event_name == 'workflow_dispatch' && inputs.medicion && '1' || '' }}
       - name: Instalar, abrir, actualizar encima y desinstalar (los datos quedan)
         shell: pwsh
         run: ./scripts/probar-instalador.ps1 -Instalador (Get-ChildItem release/${{ matrix.variante }}-${{ matrix.arch }}/*.exe | Select-Object -First 1).FullName
       - uses: actions/upload-artifact@v4
         with:
-          name: Kiosquito-${{ matrix.variante }}-${{ matrix.arch }}
+          name: Kiosquito-${{ matrix.variante }}-${{ matrix.arch }}${{ github.event_name == 'workflow_dispatch' && inputs.medicion && '-MEDICION-no-distribuir' || '' }}
           path: desktop/release/${{ matrix.variante }}-${{ matrix.arch }}/*.exe
           if-no-files-found: error
+          # La de medición se borra sola a la semana: el repositorio es público.
+          retention-days: ${{ github.event_name == 'workflow_dispatch' && inputs.medicion && 7 || 30 }}

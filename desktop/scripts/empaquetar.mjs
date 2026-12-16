@@ -141,7 +141,8 @@ await empaquetar({
     afterPack: join(raiz, 'scripts', 'fusibles.cjs'),
     win: {
       target: [{ target: 'nsis', arch: [arquitectura] }],
-      artifactName: `Kiosquito-\${version}-${variante}-${arquitectura}.\${ext}`,
+      // La compilación de medición (etapa 11) lleva la marca en el nombre: no se confunde con una de verdad.
+      artifactName: `Kiosquito-\${version}-${variante}-${arquitectura}${process.env.KIOSQUITO_MEDICION === '1' ? '-MEDICION-no-distribuir' : ''}.\${ext}`,
       requestedExecutionLevel: 'asInvoker',
     },
     nsis: {

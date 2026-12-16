@@ -28,6 +28,8 @@ import { ClavesPublicas } from '../platform/firmas';
 import { manejadoresActualizaciones } from './actualizaciones/canales';
 import { ServicioActualizaciones, type OpcionesActualizaciones } from './actualizaciones/servicio';
 import { Verificador } from './licencia/documento';
+import { manejadoresMedicion } from './medicion/canales';
+import { ServicioMedicion, type OpcionesMedicion } from './medicion/servicio';
 import { manejadoresLicencia } from './licencia/canales';
 import { ServicioLicencia, type OpcionesLicencia } from './licencia/servicio';
 import { manejadoresRespaldos } from './respaldos/canales';
@@ -58,6 +60,8 @@ export interface OpcionesModulos {
   licencia?: Partial<OpcionesLicencia>;
   /** Actualizaciones: servidor, claves y cómo lanzar el instalador. Por defecto, sin servidor. */
   actualizaciones?: Partial<OpcionesActualizaciones>;
+  /** Medición (etapa 11): solo activa en la compilación de medición. */
+  medicion?: Partial<OpcionesMedicion>;
 }
 
 export interface Modulos {
@@ -65,6 +69,7 @@ export interface Modulos {
   respaldos: ServicioRespaldos;
   licencia: ServicioLicencia;
   actualizaciones: ServicioActualizaciones;
+  medicion: ServicioMedicion;
 }
 
 /** Arma los servicios y devuelve también el de copias, que el proceso principal usa en segundo plano. */
@@ -118,6 +123,15 @@ export function crearModulos(base: Base, sistema: ServicioSistema, sesion: Sesio
     ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
     ...opciones.actualizaciones,
   });
+  const medicion = new ServicioMedicion(base, {
+    activa: false,
+    venceEn: null,
+    carpeta: path.join(carpetaBase, 'registros'),
+    memoria: () => ({ totalMb: 0, principalMb: 0, ventanaMb: 0, gpuMb: 0, otrosMb: 0, libreSistemaMb: 0 }),
+    abrirCarpeta: () => undefined,
+    ...(opciones.fecha ? { ahora: opciones.fecha } : {}),
+    ...opciones.medicion,
+  });
   const manejadoresDeCaja = manejadoresCaja(caja);
   const manejadores: Manejadores = {
     ...manejadoresSistema(sistema),
@@ -138,8 +152,10 @@ export function crearModulos(base: Base, sistema: ServicioSistema, sesion: Sesio
     ...manejadoresRespaldos(respaldos),
     ...manejadoresLicencia(licencia),
     ...manejadoresActualizaciones(actualizaciones),
+    ...manejadoresMedicion(medicion, () => manejadores),
   };
-  return { manejadores, respaldos, licencia, actualizaciones };
+  // En la compilación de medición se toma el tiempo de cada pedido.
+  return { manejadores: medicion.envolver(manejadores), respaldos, licencia, actualizaciones, medicion };
 }
 
 export function crearManejadores(

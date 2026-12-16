@@ -69,7 +69,7 @@ export default function SeccionLicencia() {
           )}
         </div>
         {mensaje && <Aviso tipo={mensaje.tipo}>{mensaje.texto}</Aviso>}
-        {!activa && <FormularioActivacion alCambiar={establecerLicencia} ofrecerPrueba={licencia.modo === 'SIN_LICENCIA'} />}
+        {!activa && licencia.modo !== 'MEDICION' && <FormularioActivacion alCambiar={establecerLicencia} ofrecerPrueba={licencia.modo === 'SIN_LICENCIA'} />}
       </div>
     </Seccion>
   );

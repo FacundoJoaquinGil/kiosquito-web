@@ -3,12 +3,13 @@
  * cobro y confirmación. La venta se registra con una clave de idempotencia que se renueva
  * solo después de una venta exitosa: un doble Enter o un reintento no la duplica.
  */
-import { useCallback, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import { formatearCantidad } from '../../../shared/dinero';
 import type { MetodoPago, Producto, SesionCaja, Venta } from '../../../shared/modelos';
 import { listarProductos } from '../../api/fuentes';
 import { ErrorApi, llamar, mensajeDeError } from '../../api/llamar';
+import { registrarTiempo } from '../../api/medicion';
 import { useDatos } from '../../api/useDatos';
 import { coincide } from '../../ui/texto';
 import { actualizarLineas, cantidadArticulos, disponibleParaAgregar, reducirCarrito, totalCarrito } from './carrito';
@@ -58,6 +59,15 @@ export function useVenta() {
       ),
     [disponibles, termino, categoria],
   );
+
+  // Compilación de medición: tiempo desde que se escribe en la búsqueda hasta que se ven los resultados.
+  const marcaBusqueda = useRef<number | null>(null);
+  useEffect(() => {
+    const desde = marcaBusqueda.current;
+    if (desde === null) return;
+    marcaBusqueda.current = null;
+    requestAnimationFrame(() => registrarTiempo('busqueda', performance.now() - desde));
+  }, [productosFiltrados]);
 
   /** Agrega un producto. Los productos por kilo piden el peso antes. */
   const agregar = useCallback(
@@ -173,6 +183,7 @@ export function useVenta() {
     errorCatalogo: catalogo.error,
     busqueda,
     setBusqueda: (valor: string) => {
+      marcaBusqueda.current = performance.now();
       setBusqueda(valor);
       setAviso(null);
     },

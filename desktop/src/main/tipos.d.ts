@@ -14,3 +14,7 @@ declare const __CLAVES_LICENCIAS__: string;
 /** Carpeta pública de actualizaciones y claves públicas de su firma ("kid:base64,…"). */
 declare const __URL_ACTUALIZACIONES__: string;
 declare const __CLAVES_ACTUALIZACIONES__: string;
+
+/** Compilación de medición (etapa 11) y fecha en que se compiló (vencimiento de esa compilación). */
+declare const __MEDICION__: boolean;
+declare const __FECHA_COMPILACION__: string;

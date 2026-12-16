@@ -21,6 +21,7 @@ import type {
   RespaldoRegistrado,
   EstadoLicencia,
   EstadoActualizaciones,
+  EstadoMedicion,
 } from './modelos';
 import { METODOS_PAGO, MOTIVOS_AJUSTE } from './modelos';
 import type { Resultado } from './errores';
@@ -397,6 +398,13 @@ export const esquemaProbar = z.object({
     .regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Escribí un email válido'),
 });
 
+export const esquemaTiempoInterfaz = z.object({
+  operacion: z.enum(['busqueda', 'carga-venta']),
+  ms: z.number().min(0).max(600_000),
+});
+export const esquemaCargaMedicion = z.object({ cantidad: z.number().int().min(1).max(20_000) });
+export const esquemaJornada = z.object({ ventas: z.number().int().min(1).max(2_000) });
+
 export interface ClaveRecuperacionCopias {
   claveRecuperacion: string;
 }
@@ -483,6 +491,11 @@ export interface MapaApi {
   'actualizaciones:buscar': { entrada: void; salida: EstadoActualizaciones };
   'actualizaciones:descargar': { entrada: void; salida: EstadoActualizaciones };
   'actualizaciones:instalar': { entrada: void; salida: EstadoActualizaciones };
+  'medicion:estado': { entrada: void; salida: EstadoMedicion };
+  'medicion:registrar': { entrada: z.input<typeof esquemaTiempoInterfaz>; salida: null };
+  'medicion:cargarProductos': { entrada: z.input<typeof esquemaCargaMedicion>; salida: EstadoMedicion };
+  'medicion:simularJornada': { entrada: z.input<typeof esquemaJornada>; salida: EstadoMedicion };
+  'medicion:abrirCarpeta': { entrada: void; salida: null };
 }
 
 /* ------------------------------------------------------------------ */
@@ -573,6 +586,12 @@ export const CONTRATOS = {
   'actualizaciones:buscar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
   'actualizaciones:descargar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
   'actualizaciones:instalar': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
+  // Medición (etapa 11): solo hacen algo en la compilación de medición.
+  'medicion:estado': { entrada: sinEntrada, acceso: 'publico' },
+  'medicion:registrar': { entrada: esquemaTiempoInterfaz, acceso: CUALQUIER_SESION },
+  'medicion:cargarProductos': { entrada: esquemaCargaMedicion, acceso: SOLO_PROPIETARIO },
+  'medicion:simularJornada': { entrada: esquemaJornada, acceso: SOLO_PROPIETARIO },
+  'medicion:abrirCarpeta': { entrada: sinEntrada, acceso: SOLO_PROPIETARIO },
 } as const satisfies { [C in Canal]: Contrato };
 
 /**
@@ -610,6 +629,9 @@ export const PERMITIDOS_SIN_ESPACIO: ReadonlySet<Canal> = new Set<Canal>([
   'respaldos:restaurar',
   'actualizaciones:estado',
   'actualizaciones:buscar',
+  'medicion:estado',
+  'medicion:registrar',
+  'medicion:abrirCarpeta',
 ]);
 
 /** Lo que recibe el servicio: la entrada ya validada y transformada por el esquema. */

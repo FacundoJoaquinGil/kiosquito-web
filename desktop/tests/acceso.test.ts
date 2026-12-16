@@ -128,6 +128,11 @@ const ENTRADAS_VALIDAS: { [C in Canal]: unknown } = {
   'actualizaciones:buscar': undefined,
   'actualizaciones:descargar': undefined,
   'actualizaciones:instalar': undefined,
+  'medicion:estado': undefined,
+  'medicion:registrar': { operacion: 'busqueda', ms: 12 },
+  'medicion:cargarProductos': { cantidad: 10 },
+  'medicion:simularJornada': { ventas: 5 },
+  'medicion:abrirCarpeta': undefined,
 };
 
 let carpeta: ReturnType<typeof carpetaTemporal>;
@@ -340,6 +345,9 @@ describe('permisos: un EMPLOYEE no ejecuta operaciones de OWNER llamando al IPC 
         'actualizaciones:buscar',
         'actualizaciones:descargar',
         'actualizaciones:instalar',
+        'medicion:cargarProductos',
+        'medicion:simularJornada',
+        'medicion:abrirCarpeta',
       ]),
     );
     // Lo que la matriz de permisos aprobada le da al empleado sigue abierto.

@@ -30,6 +30,10 @@ const comun = {
     // Actualizaciones (etapa 10): carpeta pública (por defecto, <servidor de licencias>/actualizaciones)
     // y clave pública de la firma de los manifiestos (node scripts/claves-actualizaciones.mjs).
     __URL_ACTUALIZACIONES__: JSON.stringify(process.env.KIOSQUITO_URL_ACTUALIZACIONES ?? ''),
+    // Compilación de medición (etapa 11): funciona sin licencia 30 días y mide tiempos y memoria.
+    // Solo se arma a mano en GitHub (workflow_dispatch con medicion = true). No se distribuye.
+    __MEDICION__: JSON.stringify(process.env.KIOSQUITO_MEDICION === '1'),
+    __FECHA_COMPILACION__: JSON.stringify(new Date().toISOString()),
     __CLAVES_ACTUALIZACIONES__: JSON.stringify(process.env.KIOSQUITO_CLAVE_PUBLICA_ACTUALIZACIONES ?? ''),
   },
   minify: produccion,
