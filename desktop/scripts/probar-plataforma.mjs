@@ -36,17 +36,19 @@ await build({
 const plataforma = await import(pathToFileURL(salida).href);
 
 const fallas = [];
-async function medir(nombre, funcion, valido) {
+async function medir(nombre, funcion, valido, limiteMs = 10_000) {
   const inicio = Date.now();
   const valor = await funcion();
   const ms = Date.now() - inicio;
-  const ok = valido(valor) && ms < 10_000;
+  const ok = valido(valor) && ms < limiteMs;
   console.log(`  ${ok ? 'OK   ' : 'FALLA'} ${nombre}: ${ms} ms → ${JSON.stringify(valor)}`);
   if (!ok) fallas.push(nombre);
 }
 
 console.log('Plataforma Windows:');
-await medir('huella de la PC', () => plataforma.huellaDeWindows(), (h) => Boolean(h.placa && h.cpu));
+// La primera consulta a WMI arranca su servicio en frío (en la CI llegó a 26 s): vale el límite
+// de la app, 30 s. Las siguientes ya tienen que ser rápidas.
+await medir('huella de la PC (primera, WMI en frío)', () => plataforma.huellaDeWindows(), (h) => Boolean(h.placa && h.cpu), 30_000);
 
 // wmic y PowerShell tienen que dar la misma huella: si no, una licencia activada con una
 // versión dejaría de reconocer la PC con la otra.
