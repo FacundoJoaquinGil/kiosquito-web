@@ -4,7 +4,7 @@
 
 .panel-administracion {
   width: 100%;
-  height: 100vh;
+  /* Alto: lo que queda debajo de los avisos (ver .pagina-completa en Layout.css). */
   overflow-y: auto;
 
   background: var(--background-main);

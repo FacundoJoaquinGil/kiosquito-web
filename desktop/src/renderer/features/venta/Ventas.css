@@ -6,7 +6,7 @@
   display: grid;
   grid-template-columns: 1fr 360px;
   gap: 24px;
-  height: 100vh;
+  /* Alto: lo que queda debajo de los avisos (ver .pagina-completa en Layout.css). */
 }
 
 /* ======================================================
@@ -201,8 +201,11 @@
 ====================================================== */
 
 @media (max-width: 1100px) {
-  .ventas {
+  /* Angosta: el carrito va debajo y la página crece (se desplaza todo el contenido). */
+  .ventas,
+  .content > .ventas.pagina-completa {
     grid-template-columns: 1fr;
+    flex: none;
     height: auto;
   }
 

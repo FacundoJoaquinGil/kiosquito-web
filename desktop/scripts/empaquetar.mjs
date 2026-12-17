@@ -144,6 +144,8 @@ await empaquetar({
       // La compilación de medición (etapa 11) lleva la marca en el nombre: no se confunde con una de verdad.
       artifactName: `Kiosquito-\${version}-${variante}-${arquitectura}${process.env.KIOSQUITO_MEDICION === '1' ? '-MEDICION-no-distribuir' : ''}.\${ext}`,
       requestedExecutionLevel: 'asInvoker',
+      // Sin esto el ejecutable y los accesos directos llevan el ícono genérico de Electron (etapa 11).
+      icon: join(raiz, 'recursos', 'kiosquito.ico'),
     },
     nsis: {
       oneClick: false,
@@ -157,6 +159,8 @@ await empaquetar({
       uninstallDisplayName: 'Kiosquito',
       installerLanguages: ['es_ES'],
       language: '3082',
+      installerIcon: join(raiz, 'recursos', 'kiosquito.ico'),
+      uninstallerIcon: join(raiz, 'recursos', 'kiosquito.ico'),
     },
   },
 });

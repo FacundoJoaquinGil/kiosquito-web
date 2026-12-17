@@ -13,7 +13,7 @@ export default function PaginaRegistro() {
   const registro = useRegistro();
 
   return (
-    <div className="registro-container">
+    <div className="registro-container pagina-completa">
       <div className="registro-header">
         <h2>Registro del día</h2>
         <p>Revisá ventas, ingresos y movimientos de hoy.</p>

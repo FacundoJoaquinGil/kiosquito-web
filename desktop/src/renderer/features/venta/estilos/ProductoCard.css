@@ -96,6 +96,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  /* Dentro de un <button>, el Chromium del instalador clásico (Electron 22) no estira este bloque:
+     sin el ancho, el "+" quedaba encima del precio en Windows 7 (etapa 11). */
+  width: 100%;
 
   margin-top: auto;
   padding-top: 18px;
@@ -107,6 +111,7 @@
 ====================================================== */
 
 .producto-precio {
+  min-width: 0;
   color: var(--color-primary);
 
   font-size: 18px;
@@ -119,6 +124,7 @@
 ====================================================== */
 
 .agregar-btn {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;

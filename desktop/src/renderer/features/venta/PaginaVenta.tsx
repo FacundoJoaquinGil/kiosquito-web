@@ -52,7 +52,7 @@ export default function PaginaVenta() {
   }
 
   return (
-    <div className="ventas">
+    <div className="ventas pagina-completa">
       <section className="ventas-productos">
         <div className="ventas-header">
           <h2>Nueva venta</h2>

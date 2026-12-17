@@ -3,7 +3,7 @@
  * de datos propia, hablarle por CDP, cortarla de golpe y revisar la base desde un proceso aparte.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -15,11 +15,27 @@ export const electron = require('electron');
 export const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Variante clásica (Electron 22, como el instalador para Windows 7): el runtime y una copia de dist/
+ * dentro de runtimes/clasico, para que el proceso principal cargue su better-sqlite3 9.6.
+ */
+export async function prepararClasico() {
+  const { carpetaClasica, prepararRuntimeClasico } = await import('./runtime-clasico.mjs');
+  const ejecutable = prepararRuntimeClasico();
+  const carpetaApp = join(carpetaClasica, '.tmp', 'app-prueba');
+  rmSync(carpetaApp, { recursive: true, force: true });
+  mkdirSync(carpetaApp, { recursive: true });
+  cpSync(join(raiz, 'dist'), join(carpetaApp, 'dist'), { recursive: true });
+  writeFileSync(join(carpetaApp, 'package.json'), JSON.stringify({ name: 'kiosquito-prueba', main: 'dist/main/index.cjs' }));
+  return { ejecutable, carpetaApp };
+}
+
+/**
  * Abre Kiosquito (compilación de medición: funciona sin licencia) en su propio grupo de procesos.
  * `cortar()` mata todo el grupo con SIGKILL, como un corte de luz para el programa.
+ * Con `variante` de prepararClasico() abre la clásica.
  */
-export async function abrirApp({ datos, pendrive, puerto }) {
-  const app = spawn(electron, [raiz, `--remote-debugging-port=${puerto}`, '--no-sandbox'], {
+export async function abrirApp({ datos, pendrive, puerto, variante = null }) {
+  const app = spawn(variante?.ejecutable ?? electron, [variante?.carpetaApp ?? raiz, `--remote-debugging-port=${puerto}`, '--no-sandbox'], {
     env: { ...process.env, KIOSQUITO_DATOS: datos, KIOSQUITO_E2E_CARPETA: pendrive, KIOSQUITO_URL_DEV: undefined },
     stdio: 'ignore',
     detached: true,
@@ -85,7 +101,7 @@ export async function abrirApp({ datos, pendrive, puerto }) {
     await esperar(300);
   };
   await ipc('licencia.estado()');
-  return { evaluar, ipc, captura, cortar };
+  return { enviar, evaluar, ipc, captura, cortar };
 }
 
 /** Prepara un comercio con productos y la caja abierta; deja la sesión del propietario iniciada. */

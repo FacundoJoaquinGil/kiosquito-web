@@ -32,7 +32,7 @@ export default function PaginaStock() {
   }
 
   return (
-    <main className="stock-page">
+    <main className="stock-page pagina-completa">
       <StockHeader
         propietario={propietario}
         onNuevoProducto={() => stock.setFormulario({})}

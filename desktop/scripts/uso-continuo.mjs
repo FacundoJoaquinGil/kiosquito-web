@@ -30,9 +30,10 @@ const PUERTO = 9355;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let ejecutable = require('electron');
+let carpetaApp = raiz;
 if (clasico) {
-  const { prepararRuntimeClasico } = await import('./runtime-clasico.mjs');
-  ejecutable = (await prepararRuntimeClasico()).electron;
+  const { prepararClasico } = await import('./app-prueba.mjs');
+  ({ ejecutable, carpetaApp } = await prepararClasico());
 }
 
 const datos = mkdtempSync(join(tmpdir(), 'kiosquito-uso-'));
@@ -41,7 +42,7 @@ const salida = join(raiz, '.tmp', 'uso-continuo.csv');
 mkdirSync(dirname(salida), { recursive: true });
 writeFileSync(salida, 'minuto,ventas,memoria_total_mb,principal_mb,ventana_mb,gpu_mb,venta_prom_ms,venta_p95_ms,busqueda_prom_ms,busqueda_p95_ms\n');
 
-const app = spawn(ejecutable, [raiz, `--remote-debugging-port=${PUERTO}`, '--no-sandbox'], {
+const app = spawn(ejecutable, [carpetaApp, `--remote-debugging-port=${PUERTO}`, '--no-sandbox'], {
   env: { ...process.env, KIOSQUITO_DATOS: datos, KIOSQUITO_E2E_CARPETA: pendrive, KIOSQUITO_URL_DEV: undefined },
   stdio: 'ignore',
 });

@@ -272,6 +272,10 @@ async function abrirYLeer(capturar, textoInicial) {
         pantallas.categoriaAlfajor = alfajor?.categoria;
         await pasos(PASOS_CAJA.slice(0, 2));
         pantallas.avisoCajaOculto = await cdp.evaluar("!document.querySelector('.aviso-caja')");
+        // Con un aviso arriba (licencia, demo), Ventas entra entera: sin barra y con Cobrar a la vista (etapa 11).
+        pantallas.ventasEntra = await cdp.evaluar(
+          "(() => { const c = document.querySelector('.content'); const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes('Cobrar')); return { ancho: innerWidth, desborda: c.scrollHeight - c.clientHeight, cobrar: b ? Math.round(b.getBoundingClientRect().bottom - innerHeight) : null, aviso: Boolean(document.querySelector('.aviso-licencia, .aviso-demo')) }; })()",
+        );
         await pasos(PASOS_CAJA.slice(2));
         pantallas.focoCobro = await cdp.evaluar('document.body.dataset.focoCobro');
         const historial = await cdp.evaluar('window.kiosquito.caja.historial({})');
@@ -664,6 +668,11 @@ try {
     verificar(primera.pantallas.categoriaAlfajor === 'Golosinas', 'la categoría creada desde el formulario quedó asignada');
     for (const [nombre] of PASOS_CAJA) verificar(primera.pantallas[nombre] === true, `caja: ${nombre}`);
     verificar(primera.pantallas.avisoCajaOculto === true, 'al abrir la caja desde la venta, el aviso desaparece');
+    const entra = primera.pantallas.ventasEntra;
+    verificar(
+      entra && (entra.ancho <= 1100 || (entra.desborda <= 1 && entra.cobrar !== null && entra.cobrar <= 0)),
+      `Ventas entra en la ventana con el aviso arriba (${JSON.stringify(entra)})`,
+    );
     verificar(primera.pantallas.focoCobro === 'si', `con F2 el foco pasa al cobro y Enter confirma (${primera.pantallas.focoCobro})`);
     const cierre = primera.pantallas.cierre;
     const [tarjeta, efectivo] = primera.pantallas.listaVentas ?? [];

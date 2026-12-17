@@ -276,6 +276,18 @@ scripts/       compilación, pruebas, empaquetado y fusibles de Electron
     modo consulta, y el estado de la licencia se puede leer sin espacio.
   - Después de liberar espacio seguía rechazando hasta el control siguiente. Ahora, con el disco en
     «crítico», se vuelve a medir antes de rechazar (como mucho cada 3 s).
+- **En la máquina virtual de referencia** (Windows 7 Starter SP1 de 32 bits, que usa 2 GB de RAM,
+  1366×768, instalador clásico ia32):
+  - PowerShell y wmic se quedaban esperando a que se cerrara su entrada estándar: la huella de la PC
+    salía vacía a los 30 s y el espacio en disco no se podía medir (15 s y sin dato). Ahora la entrada
+    se cierra al lanzarlos (`platform/consola.ts`), el disco se consulta primero con wmic y la CI lo
+    prueba en Windows de verdad (`scripts/probar-plataforma.mjs`).
+  - Con un aviso arriba (licencia, demo), las páginas de alto completo medían 100vh y se pasaban: en
+    1366×768 el botón Cobrar quedaba cortado. Ahora ocupan lo que queda (`.pagina-completa`) y la
+    prueba de humo lo comprueba.
+  - En Electron 22 el pie de la tarjeta de producto no se estiraba dentro del botón y el «+» tapaba
+    el precio.
+  - El instalador no tenía ícono: ahora lleva `recursos/kiosquito.ico`.
 
 ## Pendiente de la etapa 0
 

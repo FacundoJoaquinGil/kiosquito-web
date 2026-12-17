@@ -17,7 +17,7 @@ export default function PaginaAdministracion() {
   const aReponer = productosAReponer(productos).length;
 
   return (
-    <main className="panel-administracion">
+    <main className="panel-administracion pagina-completa">
       <div className="panel-administracion__container">
         <header className="panel-administracion__header">
           <div>
