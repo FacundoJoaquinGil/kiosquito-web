@@ -7,11 +7,11 @@
  * descartan. Si la placa no informa un identificador útil se usa el MachineGuid de Windows.
  */
 import { createHash } from 'crypto';
-import { execFile } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 
 import type { HuellaPc } from '../modules/licencia/documento';
+import { argumentosPowershell, ejecutarConsola, leerValores } from './consola';
 
 const GENERICOS = new Set([
   '',
@@ -47,22 +47,8 @@ const SCRIPT_WINDOWS = [
   'Write-Output "guid=$g"',
 ].join('; ');
 
-function powershell(): Promise<Record<string, string>> {
-  return new Promise((resolver) => {
-    execFile(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCRIPT_WINDOWS],
-      { timeout: 30_000, windowsHide: true },
-      (_error, salida) => {
-        const valores: Record<string, string> = {};
-        for (const linea of String(salida ?? '').split(/\r?\n/)) {
-          const indice = linea.indexOf('=');
-          if (indice > 0) valores[linea.slice(0, indice).trim()] = linea.slice(indice + 1).trim();
-        }
-        resolver(valores);
-      },
-    );
-  });
+async function powershell(): Promise<Record<string, string>> {
+  return leerValores(await ejecutarConsola('powershell.exe', argumentosPowershell(SCRIPT_WINDOWS), 30_000));
 }
 
 export async function huellaDeWindows(): Promise<HuellaPc> {

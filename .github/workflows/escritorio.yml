@@ -84,6 +84,8 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm run preparar
+      # Huella y espacio en disco por consola (wmic y PowerShell): en Windows 7 se colgaban (etapa 11).
+      - run: node scripts/probar-plataforma.mjs
       # Servidor de licencias y su clave pública (variables del repositorio, no son secretas). Sin ellas,
       # el instalador no puede activar licencias ni pruebas y queda en modo consulta.
       - run: npm run empaquetar -- ${{ matrix.variante }} --arch ${{ matrix.arch }}
