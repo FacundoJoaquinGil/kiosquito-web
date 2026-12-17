@@ -7,7 +7,14 @@
     <title>Kiosquito</title>
   </head>
   <body>
-    <div id="raiz"></div>
+    <!-- Arranque (ver ui/Arranque.tsx): se ve desde el primer cuadro; React lo reemplaza al montar. -->
+    <div id="raiz">
+      <div class="arranque" role="status">
+        <img class="arranque__logo" src="./assets/logo.png" alt="Kiosquito" />
+        <div class="arranque__barra" aria-hidden="true"></div>
+        <p class="arranque__texto">Abriendo Kiosquito…</p>
+      </div>
+    </div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

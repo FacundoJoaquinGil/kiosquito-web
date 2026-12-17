@@ -1,0 +1,77 @@
+/*
+ * Pantalla de arranque: logo, barra y texto mientras el proceso principal verifica la licencia
+ * (lee la huella de la PC; la primera vez del día puede tardar). La misma marca está en
+ * index.html, así que se ve desde el primer cuadro, antes de que cargue la interfaz.
+ */
+.arranque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  height: 100vh;
+  padding: 32px;
+  background: #f8fafc;
+  color: #475569;
+  text-align: center;
+}
+
+.arranque__logo {
+  width: 148px;
+  height: 148px;
+  padding: 14px;
+  border-radius: 32px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  object-fit: contain;
+}
+
+/* Barra indeterminada: solo transform, liviana aun en una PC sin aceleración gráfica. */
+.arranque__barra {
+  position: relative;
+  width: 180px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #fde3cf;
+}
+
+.arranque__barra::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 999px;
+  background: #f97316;
+  animation: arranque-barra 1.2s ease-in-out infinite;
+}
+
+@keyframes arranque-barra {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arranque__barra::after {
+    animation: none;
+    width: 100%;
+  }
+}
+
+.arranque__texto {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.arranque__demora {
+  max-width: 320px;
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}

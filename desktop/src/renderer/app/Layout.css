@@ -61,13 +61,3 @@
   font-weight: 600;
   cursor: pointer;
 }
-
-/* Mientras el proceso principal lee la huella de la PC (puede tardar unos segundos en Windows). */
-.sesion-cargando {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  color: var(--text-secondary);
-  font-size: 15px;
-}

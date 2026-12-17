@@ -11,6 +11,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNo
 import type { Perfil } from '../../../shared/contratos';
 import type { EstadoLicencia } from '../../../shared/modelos';
 import { llamar, mensajeDeError } from '../../api/llamar';
+import Arranque from '../../ui/Arranque';
 import { Sesion, type ContextoSesion } from './contexto';
 
 const AsistenteInicial = lazy(() => import('../../features/acceso/AsistenteInicial'));
@@ -67,13 +68,7 @@ export default function ProveedorSesion({ children }: { children: ReactNode }) {
     [estado, establecer, recargar, establecerLicencia],
   );
 
-  if (estado.tipo === 'cargando') {
-    return (
-      <div className="sesion-cargando" role="status">
-        Verificando la licencia…
-      </div>
-    );
-  }
+  if (estado.tipo === 'cargando') return <Arranque />;
   if (estado.tipo === 'error' || contexto === null) {
     return (
       <div className="sesion-error" role="alert">
