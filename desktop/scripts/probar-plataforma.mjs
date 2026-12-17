@@ -21,7 +21,7 @@ mkdirSync(dirname(salida), { recursive: true });
 await build({
   stdin: {
     contents: `
-      export { huellaDeWindows } from './src/main/platform/huella';
+      export { huellaDeWindows, huellaDeValores, valoresPorPowershell, valoresPorWmic } from './src/main/platform/huella';
       export { espacioLibreDeConsola, espacioLibre } from './src/main/platform/disco';
     `,
     resolveDir: raiz,
@@ -47,6 +47,21 @@ async function medir(nombre, funcion, valido) {
 
 console.log('Plataforma Windows:');
 await medir('huella de la PC', () => plataforma.huellaDeWindows(), (h) => Boolean(h.placa && h.cpu));
+
+// wmic y PowerShell tienen que dar la misma huella: si no, una licencia activada con una
+// versión dejaría de reconocer la PC con la otra.
+let porWmic = null;
+await medir('huella por wmic', async () => (porWmic = await plataforma.valoresPorWmic()), () => true);
+let porPowershell = null;
+await medir('huella por PowerShell', async () => (porPowershell = await plataforma.valoresPorPowershell()), (v) => Boolean(v.placa || v.base));
+if (porWmic === null) {
+  console.log('  (wmic no está en esta versión de Windows: se usa PowerShell)');
+} else {
+  const a = JSON.stringify(plataforma.huellaDeValores(porWmic));
+  const b = JSON.stringify(plataforma.huellaDeValores(porPowershell));
+  console.log(`  ${a === b ? 'OK   ' : 'FALLA'} wmic y PowerShell dan la misma huella`);
+  if (a !== b) fallas.push(`huella distinta: wmic ${a} · PowerShell ${b}`);
+}
 await medir('espacio libre de C: por consola (wmic o PowerShell)', () => plataforma.espacioLibreDeConsola('C:'), (b) => b > 0);
 await medir('espacio libre de la carpeta de datos', () => plataforma.espacioLibre(process.env.APPDATA ?? 'C:\\'), (b) => b > 0);
 

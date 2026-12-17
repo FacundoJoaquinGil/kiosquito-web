@@ -2,9 +2,12 @@
  * Huella de la PC para la licencia: placa madre, procesador y disco principal.
  *
  * Cada componente se envía como SHA-256: el servidor nunca recibe números de serie en claro.
- * En Windows se consulta WMI con Windows PowerShell (presente desde Windows 7; Get-WmiObject
- * funciona en PowerShell 2 a 5.1). Valores genéricos de fábrica ("To be filled by O.E.M.") se
- * descartan. Si la placa no informa un identificador útil se usa el MachineGuid de Windows.
+ * En Windows se consulta WMI con wmic (cinco consultas en paralelo, menos de un segundo) y, si no
+ * está (Windows 11 reciente), con Windows PowerShell (Get-WmiObject, PowerShell 2 a 5.1): las dos
+ * leen las mismas propiedades, así que dan la misma huella (la CI lo comprueba en Windows). Con
+ * PowerShell solo, la pantalla «Verificando la licencia…» tardaba de 4 a 10 s (etapa 11).
+ * Valores genéricos de fábrica ("To be filled by O.E.M.") se descartan. Si la placa no informa
+ * un identificador útil se usa el MachineGuid de Windows.
  */
 import { createHash } from 'crypto';
 import fs from 'fs';
@@ -47,17 +50,45 @@ const SCRIPT_WINDOWS = [
   'Write-Output "guid=$g"',
 ].join('; ');
 
-async function powershell(): Promise<Record<string, string>> {
+/** Valores crudos con PowerShell (respaldo de wmic). */
+export async function valoresPorPowershell(): Promise<Record<string, string>> {
   return leerValores(await ejecutarConsola('powershell.exe', argumentosPowershell(SCRIPT_WINDOWS), 30_000));
 }
 
-export async function huellaDeWindows(): Promise<HuellaPc> {
-  const v = await powershell();
+/** Primer valor de `wmic <alias> ... get <Propiedad> /value` (como Select-Object -First 1). */
+async function wmic(argumentos: string[], propiedad: string): Promise<string | null | undefined> {
+  const salida = await ejecutarConsola('wmic', [...argumentos, 'get', propiedad, '/value'], 15_000);
+  if (salida === null) return undefined;
+  for (const linea of salida.split(/\r*\n/)) {
+    if (linea.startsWith(`${propiedad}=`)) return linea.slice(propiedad.length + 1).trim();
+  }
+  return null;
+}
+
+/** Valores crudos con wmic, o null si wmic no está o no responde. */
+export async function valoresPorWmic(): Promise<Record<string, string> | null> {
+  const [placa, base, cpu, disco, guid] = await Promise.all([
+    wmic(['csproduct'], 'UUID'),
+    wmic(['baseboard'], 'SerialNumber'),
+    wmic(['cpu'], 'ProcessorId'),
+    wmic(['diskdrive', 'where', 'Index=0'], 'SerialNumber'),
+    ejecutarConsola('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], 15_000),
+  ]);
+  if (placa === undefined) return null;
+  const guidLeido = /MachineGuid\s+REG_SZ\s+(\S+)/i.exec(guid ?? '')?.[1];
+  return { placa: placa ?? '', base: base ?? '', cpu: cpu ?? '', disco: disco ?? '', guid: guidLeido ?? '' };
+}
+
+export function huellaDeValores(v: Record<string, string>): HuellaPc {
   return {
     placa: hashComponente('placa', v.placa) ?? hashComponente('placa', v.base) ?? hashComponente('placa', v.guid),
     cpu: hashComponente('cpu', v.cpu),
     disco: hashComponente('disco', v.disco),
   };
+}
+
+export async function huellaDeWindows(): Promise<HuellaPc> {
+  return huellaDeValores((await valoresPorWmic()) ?? (await valoresPorPowershell()));
 }
 
 /** Linux y macOS: solo para desarrollo y pruebas (los instaladores son de Windows). */
