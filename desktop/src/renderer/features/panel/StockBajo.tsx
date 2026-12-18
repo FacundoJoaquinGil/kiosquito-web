@@ -6,6 +6,7 @@ import { listarProductos } from '../../api/fuentes';
 import { useDatos } from '../../api/useDatos';
 import advertencia from '../../assets/iconos/adventencia.svg';
 import mas from '../../assets/iconos/mas.svg';
+import FilasEsqueleto from '../../ui/FilasEsqueleto';
 import '../../styles/dashboardCard.css';
 import { estaSinStock, productosAReponer } from '../productos/estadoStock';
 import './StockBajo.css';
@@ -41,13 +42,16 @@ export default function StockBajo() {
             <span>Ver todo</span>
             <img src={mas} alt="" />
           </NavLink>
-          <div className="stock-bajo-ql-cantidad">
-            {aReponer.length} {aReponer.length === 1 ? 'Producto' : 'Productos'}
-          </div>
+          {!cargando && (
+            <div className="stock-bajo-ql-cantidad">
+              {aReponer.length} {aReponer.length === 1 ? 'Producto' : 'Productos'}
+            </div>
+          )}
         </div>
       </header>
 
-      <ul className="dashboard-list">
+      <ul className="dashboard-list" aria-busy={cargando}>
+        {cargando && <FilasEsqueleto filas={4} enLista />}
         {!cargando && aReponer.length === 0 && (
           <li className="stock-bajo-ql-vacio">
             <p>No hay productos con stock bajo.</p>

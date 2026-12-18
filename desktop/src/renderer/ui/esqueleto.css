@@ -1,0 +1,85 @@
+/*
+ * Esqueletos: la forma de lo que está por aparecer mientras llegan los datos.
+ * Ocupan el mismo lugar que el contenido real, así nada salta cuando carga.
+ */
+.esqueleto {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--background-hover);
+  animation: esqueleto-pulso 1.5s ease-in-out infinite;
+}
+
+.esqueleto--titulo {
+  height: 18px;
+}
+
+.esqueleto--cifra {
+  height: 24px;
+}
+
+.esqueleto--boton {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.esqueleto--avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.esqueleto-contenedor {
+  pointer-events: none;
+}
+
+/* Tarjeta de producto en Ventas: mismo tamaño que .producto-card. */
+.producto-card.esqueleto-contenedor {
+  cursor: default;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Fila de lista (Inicio, Registro): misma altura que una fila con datos. */
+.esqueleto-fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.esqueleto-fila__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@keyframes esqueleto-pulso {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

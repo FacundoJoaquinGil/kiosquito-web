@@ -36,6 +36,15 @@ export default function SeccionCopias() {
     }
   }, []);
 
+  // Mientras haya copias esperando o una en curso, la pantalla se pone al día sola: una pendiente
+  // puede pasar al pendrive en segundo plano apenas se conecta.
+  const esperando = estado !== null && (estado.pendientes > 0 || estado.enCurso);
+  useEffect(() => {
+    if (!esperando) return undefined;
+    const temporizador = setInterval(() => void recargar(), 10_000);
+    return () => clearInterval(temporizador);
+  }, [esperando, recargar]);
+
   useEffect(() => {
     let vigente = true;
     window.kiosquito.respaldos.estado().then(

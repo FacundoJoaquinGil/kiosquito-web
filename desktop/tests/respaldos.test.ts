@@ -290,6 +290,24 @@ describe('copias y restauración desde la aplicación', () => {
     copiaDb.close();
   });
 
+  it('el pendrive entero como destino ("E:\\"): no se intenta crear la raíz de la unidad (etapa 11)', async () => {
+    await datos('respaldos:configurar', { contrasena: CONTRASENA_COPIAS });
+    await datos('respaldos:elegirCarpeta');
+    // Node 16 en Windows: mkdir recursivo sobre la raíz de una unidad falla con EPERM aunque exista.
+    const mkdir = fs.mkdirSync;
+    const espia = vi.spyOn(fs, 'mkdirSync').mockImplementation(((ruta: fs.PathLike, opciones?: fs.MakeDirectoryOptions) => {
+      if (path.resolve(String(ruta)) === path.resolve(destino)) throw Object.assign(new Error(`EPERM: operation not permitted, mkdir '${destino}'`), { code: 'EPERM' });
+      return mkdir(ruta, opciones);
+    }) as typeof fs.mkdirSync);
+    try {
+      const copia = await datos<RespaldoRegistrado>('respaldos:crear');
+      expect(copia).toMatchObject({ estado: 'OK', carpeta: destino });
+      expect(copias(destino)).toEqual([copia.archivo]);
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
   it('con el pendrive desconectado la copia queda pendiente y se pasa sola al conectarlo', async () => {
     await datos('respaldos:configurar', { contrasena: CONTRASENA_COPIAS });
     await datos('respaldos:elegirCarpeta');
@@ -308,6 +326,24 @@ describe('copias y restauración desde la aplicación', () => {
     expect(estado.pendientes).toBe(0);
     expect(estado.ultimas[0]).toMatchObject({ id: pendiente.id, estado: 'OK', carpeta: destino });
     expect(await descifrar(path.join(destino, pendiente.archivo!), CONTRASENA_COPIAS)).not.toBeNull();
+  });
+
+  it('al conectar el pendrive, mirar el estado alcanza para que las pendientes pasen (etapa 11)', async () => {
+    await datos('respaldos:configurar', { contrasena: CONTRASENA_COPIAS });
+    await datos('respaldos:elegirCarpeta');
+    fs.renameSync(destino, `${destino}-afuera`);
+    const pendiente = await datos<RespaldoRegistrado>('respaldos:crear');
+    fs.renameSync(`${destino}-afuera`, destino);
+
+    // Sin la tarea de cada 5 minutos: la consulta del estado dispara el paso en segundo plano.
+    expect(await datos<EstadoRespaldos>('respaldos:estado')).toMatchObject({ pendientes: 1, carpetaDisponible: true });
+    let estado = await datos<EstadoRespaldos>('respaldos:estado');
+    for (let intento = 0; intento < 50 && estado.pendientes > 0; intento++) {
+      await new Promise((r) => setTimeout(r, 40));
+      estado = await datos<EstadoRespaldos>('respaldos:estado');
+    }
+    expect(estado.pendientes).toBe(0);
+    expect(copias(destino)).toEqual([pendiente.archivo]);
   });
 
   it('si el pendrive no tiene lugar, la copia queda pendiente en esta PC', async () => {

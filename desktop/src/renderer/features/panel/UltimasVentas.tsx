@@ -8,6 +8,7 @@ import { useDatos } from '../../api/useDatos';
 import vertodo from '../../assets/iconos/vertodo.svg';
 import '../../styles/dashboardCard.css';
 import { horaCorta } from '../../ui/texto';
+import FilasEsqueleto from '../../ui/FilasEsqueleto';
 import ModalDetalleVenta from '../historial/componentes/ModalDetalleVenta';
 import './UltimasVentas.css';
 
@@ -30,7 +31,8 @@ export default function UltimasVentas() {
         </NavLink>
       </header>
 
-      <ul className="dashboard-list">
+      <ul className="dashboard-list" aria-busy={cargando}>
+        {cargando && <FilasEsqueleto filas={4} enLista />}
         {!cargando && ventas.length === 0 && (
           <li className="stock-bajo-ql-vacio">
             <p>Todavía no hay ventas registradas hoy.</p>

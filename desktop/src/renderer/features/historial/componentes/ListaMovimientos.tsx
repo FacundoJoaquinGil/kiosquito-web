@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { MovimientoRegistro } from '../../../../shared/modelos';
+import FilasEsqueleto from '../../../ui/FilasEsqueleto';
 import ModalDetalleVenta from './ModalDetalleVenta';
 import MovimientoItem from './MovimientoItem';
 
@@ -30,7 +31,7 @@ export default function ListaMovimientos({
   onCambio,
 }: ListaMovimientosProps) {
   const [detalle, setDetalle] = useState<number | null>(null);
-  if (cargando) return null;
+  if (cargando) return <FilasEsqueleto filas={6} />;
 
   if (movimientos.length === 0) {
     return (

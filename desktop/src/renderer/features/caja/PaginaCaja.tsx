@@ -10,6 +10,7 @@ import type { SesionCaja } from '../../../shared/modelos';
 import { llamar, mensajeDeError } from '../../api/llamar';
 import { useDatos } from '../../api/useDatos';
 import { esPropietario, useSesion } from '../../app/sesion/contexto';
+import { AvisoCargando, Bloque } from '../../ui/Esqueleto';
 import { Aviso } from '../../ui/Formulario';
 import { fechaHoraCorta } from '../../ui/texto';
 import FormularioApertura from './componentes/FormularioApertura';
@@ -61,6 +62,18 @@ export default function PaginaCaja() {
 
       {estado.error !== null && <Aviso tipo="error">{mensajeDeError(estado.error)}</Aviso>}
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+
+      {estado.cargando && sesion === null && (
+        <section className="caja-tarjetas" aria-busy="true">
+          <AvisoCargando />
+          {['55%', '45%', '60%', '40%', '40%'].map((ancho, indice) => (
+            <div key={indice} className={`caja-tarjeta esqueleto-contenedor${indice === 0 ? ' caja-tarjeta--destacada' : ''}`} aria-hidden="true">
+              <Bloque ancho="60%" />
+              <Bloque ancho={ancho} variante="cifra" />
+            </div>
+          ))}
+        </section>
+      )}
 
       {!estado.cargando && sesion === null && (
         <section className="caja-seccion caja-cerrada">

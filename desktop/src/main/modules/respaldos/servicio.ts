@@ -232,15 +232,22 @@ export class ServicioRespaldos {
     } catch {
       restauracion = null;
     }
+    const carpetaDisponible = existeCarpeta(config?.carpeta ?? null);
+    const pendientes = this.repositorio.pendientes().length;
+    // Con el pendrive recién conectado no se espera a la tarea de cada 5 minutos: alcanza con
+    // que alguien mire el estado (Inicio o Ajustes) para que las pendientes empiecen a pasar.
+    if (carpetaDisponible && pendientes > 0 && !this.ocupado) {
+      void this.pasarPendientes().catch((error) => this.registrar('No se pudieron pasar las copias pendientes', error));
+    }
     return {
       configurado: config !== null,
       carpeta: config?.carpeta ?? null,
-      carpetaDisponible: existeCarpeta(config?.carpeta ?? null),
+      carpetaDisponible,
       carpetaInterna: this.opciones.rutas.copias,
       automatico: config?.automatico ?? false,
       enCurso: this.ocupado,
       ultimaCorrecta: this.repositorio.ultimaCorrecta(),
-      pendientes: this.repositorio.pendientes().length,
+      pendientes,
       ultimas: this.repositorio.ultimas(10).map(({ sha256: _hash, ...resto }) => resto),
       restauracion,
       disco: await this.disco(true),
@@ -390,7 +397,9 @@ export class ServicioRespaldos {
       const id = this.repositorio.iniciar(tipo, metadatos.creada);
 
       const intentar = async (carpeta: string): Promise<{ bytes: number; sha256: string }> => {
-        fs.mkdirSync(carpeta, { recursive: true });
+        // Solo si falta: en Node 16 (Electron 22) mkdir recursivo sobre la raíz de una unidad,
+        // como "E:\\" de un pendrive, falla con EPERM aunque exista (etapa 11, Windows 7).
+        if (!fs.existsSync(carpeta)) fs.mkdirSync(carpeta, { recursive: true });
         const libre = await this.opciones.espacioLibre(carpeta);
         if (libre !== null && libre < necesario) {
           throw new ErrorDominio(

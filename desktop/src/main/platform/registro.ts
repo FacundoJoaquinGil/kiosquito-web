@@ -12,6 +12,8 @@ type Nivel = 'INFO' | 'AVISO' | 'ERROR';
 
 const TAMANO_MAXIMO_BYTES = 1024 * 1024;
 const INTERVALO_ESCRITURA_MS = 3000;
+/** Fin de línea de Windows: el Bloc de notas de Windows 7 muestra todo en una sola línea con "\n" solo. */
+const FIN_DE_LINEA = process.platform === 'win32' ? '\r\n' : '\n';
 
 export class Registro {
   private pendientes: string[] = [];
@@ -46,7 +48,7 @@ export class Registro {
 
   private agregar(nivel: Nivel, mensaje: string, datos?: unknown): void {
     const detalle = datos === undefined ? '' : ` ${describir(datos)}`;
-    this.pendientes.push(`${new Date().toISOString()} ${nivel} ${mensaje}${detalle}\n`);
+    this.pendientes.push(`${new Date().toISOString()} ${nivel} ${mensaje}${detalle}${FIN_DE_LINEA}`);
   }
 
   private volcar(): void {
