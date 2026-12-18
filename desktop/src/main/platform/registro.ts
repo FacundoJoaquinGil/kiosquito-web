@@ -6,6 +6,8 @@
 import fs from 'fs';
 import path from 'path';
 
+import { repararCola } from './archivos-texto';
+
 type Nivel = 'INFO' | 'AVISO' | 'ERROR';
 
 const TAMANO_MAXIMO_BYTES = 1024 * 1024;
@@ -17,6 +19,7 @@ export class Registro {
 
   constructor(private readonly archivo: string) {
     fs.mkdirSync(path.dirname(archivo), { recursive: true });
+    repararCola(archivo);
     this.temporizador = setInterval(() => this.volcar(), INTERVALO_ESCRITURA_MS);
     this.temporizador.unref();
   }

@@ -235,6 +235,7 @@ describe('prueba de 7 días', () => {
     await datos('licencia:probar', { email: 'juan@mail.com' });
     reloj = new Date('2026-12-20T12:00:00Z');
     expect(await datos('licencia:estado')).toMatchObject({ diasRestantes: 2 });
+    await licencia.escriturasPendientes();
     reloj = new Date('2026-12-15T12:00:00Z');
     armar();
     expect(await datos('licencia:estado')).toMatchObject({ modo: 'PRUEBA', diasRestantes: 2 });
@@ -250,6 +251,25 @@ describe('prueba de 7 días', () => {
     servidor.vencePrueba = new Date('2026-12-30T12:00:00Z');
     expect(await datos('licencia:revisar')).toMatchObject({ modo: 'PRUEBA', diasRestantes: 7 });
   });
+});
+
+it('anotar la fecha no frena el proceso y no pisa una licencia recién activada (etapa 11)', async () => {
+  await datos('licencia:probar', { email: 'juan@mail.com' });
+  reloj = new Date('2026-12-18T12:00:00Z');
+  // Esta consulta deja en fila la fecha nueva; la activación guarda enseguida y la fila termina después.
+  expect(await datos('licencia:estado')).toMatchObject({ modo: 'PRUEBA' });
+  await datos('licencia:activar', { clave: 'KQ-BUENA' });
+  await licencia.escriturasPendientes();
+  const guardado = JSON.parse(fs.readFileSync(archivo, 'utf8')) as { documento: string; fechaMaxima: string };
+  expect(guardado.fechaMaxima).toBe('2026-12-18T12:00:00.000Z');
+  armar();
+  expect(await datos('licencia:estado')).toMatchObject({ modo: 'ACTIVA' });
+  // Dentro de la misma hora no se vuelve a escribir.
+  const antes = fs.statSync(archivo).mtimeMs;
+  reloj = new Date('2026-12-18T12:30:00Z');
+  await datos('licencia:estado');
+  await licencia.escriturasPendientes();
+  expect(fs.statSync(archivo).mtimeMs).toBe(antes);
 });
 
 describe('revisión periódica', () => {

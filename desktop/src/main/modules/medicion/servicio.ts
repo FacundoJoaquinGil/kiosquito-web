@@ -16,6 +16,7 @@ import { ErrorDominio } from '../../../shared/errores';
 import type { EstadoMedicion, MemoriaMedida, TiempoMedido } from '../../../shared/modelos';
 import type { Base } from '../../db/conexion';
 import type { Manejadores } from '../../ipc/procesador';
+import { repararCola } from '../../platform/archivos-texto';
 
 const MIB = 1024 * 1024;
 const CADA_MS = 5 * 60_000;
@@ -64,6 +65,8 @@ const TAMANOS = ['250 g', '500 g', '1 kg', '500 ml', '1 l', '1,5 l', '2,25 l', '
 
 export class ServicioMedicion {
   private readonly tiempos = new Map<string, Acumulado>();
+  /** Archivos cuya cola ya se revisó en esta sesión (ver repararCola). */
+  private readonly revisados = new Set<string>();
   private ventana = new Map<string, Acumulado>();
   private readonly ahora: () => Date;
   private readonly inicio: number;
@@ -127,6 +130,8 @@ export class ServicioMedicion {
       fs.mkdirSync(this.opciones.carpeta, { recursive: true });
       const ruta = path.join(this.opciones.carpeta, archivo);
       if (!fs.existsSync(ruta)) fs.writeFileSync(ruta, `${encabezado}\n`);
+      else if (!this.revisados.has(archivo)) repararCola(ruta);
+      this.revisados.add(archivo);
       fs.appendFileSync(ruta, `${lineas.join('\n')}\n`);
     } catch {
       // Sin lugar en el disco (o sin permiso) se pierde esta anotación; la app sigue igual.

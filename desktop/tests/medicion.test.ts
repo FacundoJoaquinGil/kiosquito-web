@@ -110,10 +110,15 @@ describe('compilación de medición', () => {
     expect(estado.tiempos.map((t) => t.nombre)).toEqual(expect.arrayContaining(['jornada:venta', 'interfaz:busqueda', 'productos:listar']));
     expect(estado.memoria).toMatchObject({ totalMb: 240, principalMb: 80, ventanaMb: 120, gpuMb: 40 });
 
+    // Un corte de luz anterior dejó ceros al final del archivo (etapa 11): lo nuevo empieza limpio.
+    const registros = path.join(carpeta.ruta, 'registros');
+    fs.mkdirSync(registros, { recursive: true });
+    fs.writeFileSync(path.join(registros, 'medicion-inicio.csv'), Buffer.concat([Buffer.from('fecha,version\n2026-12-17,0.1'), Buffer.alloc(54)]));
     modulos.medicion.registrarInicio(2300, { version: '0.1.0', variante: 'clasico', cierreAnteriorLimpio: true });
     modulos.medicion.volcar();
-    const registros = path.join(carpeta.ruta, 'registros');
-    expect(fs.readFileSync(path.join(registros, 'medicion-inicio.csv'), 'utf8')).toMatch(/0\.1\.0,clasico,2300,240,/);
+    const inicio = fs.readFileSync(path.join(registros, 'medicion-inicio.csv'), 'utf8');
+    expect(inicio.includes('\0')).toBe(false);
+    expect(inicio.split('\n')[2]).toMatch(/0\.1\.0,clasico,2300,240,/);
     expect(fs.readFileSync(path.join(registros, 'medicion-memoria.csv'), 'utf8').split('\n')[1]).toMatch(/,240,80,120,40,0,/);
     expect(fs.readFileSync(path.join(registros, 'medicion-tiempos.csv'), 'utf8')).toContain(',jornada:venta,40,');
   });

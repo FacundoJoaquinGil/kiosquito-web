@@ -45,6 +45,9 @@
   justify-content: center;
   gap: 6px;
   min-width: 0;
+  /* El tamaño del monto sigue al ancho de la tarjeta (cqi): con millones no se parte en dos
+     líneas, como pasaba en 1366×768 (etapa 11). */
+  container-type: inline-size;
   padding: 16px 18px;
   border: 1px solid var(--border-color);
   border-radius: 14px;
@@ -57,11 +60,12 @@
 }
 
 .caja-tarjeta strong {
-  font-size: 18px;
+  font-size: clamp(14px, 10cqi, 18px);
   font-weight: 700;
   line-height: 1.25;
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .caja-tarjeta small {
@@ -75,7 +79,7 @@
 }
 
 .caja-tarjeta--destacada strong {
-  font-size: 26px;
+  font-size: clamp(18px, 12cqi, 26px);
   color: var(--color-primary-hover);
 }
 

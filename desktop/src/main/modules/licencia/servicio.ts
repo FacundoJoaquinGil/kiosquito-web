@@ -22,6 +22,8 @@ import type { RepositorioComercio } from '../comercio/repositorio';
 import { esMismaPc, type DocumentoFirmado, type HuellaPc, type Verificador } from './documento';
 
 const DIA_MS = 24 * 60 * 60 * 1000;
+/** Cada cuánto se anota, como mucho, la fecha más alta vista (protección contra atrasar el reloj). */
+const ANOTAR_FECHA_CADA_MS = 60 * 60 * 1000;
 
 export interface RespuestaHttp {
   estado: number;
@@ -79,6 +81,7 @@ interface ContextoRol {
 export class ServicioLicencia {
   private guardado: Guardado;
   private huella: HuellaPc | null | undefined;
+  private escrituras: Promise<void> = Promise.resolve();
   private estadoActual: EstadoLicencia | null = null;
   private readonly ahora: () => Date;
 
@@ -118,6 +121,39 @@ export class ServicioLicencia {
     fs.renameSync(temporal, this.opciones.archivo);
   }
 
+  /**
+   * La fecha más alta vista se anota sin frenar el proceso principal: forzar el disco es lento
+   * cuando el disco está ocupado (en la máquina virtual de referencia llegó a 15 s, con todo
+   * Kiosquito detenido mientras tanto; etapa 11). Las escrituras van en fila y usan otro archivo
+   * temporal que guardar(), así no se pisan.
+   */
+  private anotarFechaMaxima(fecha: string): void {
+    this.guardado = { ...this.guardado, fechaMaxima: fecha };
+    const archivo = this.opciones.archivo;
+    this.escrituras = this.escrituras
+      .then(async () => {
+        // Lo guardado en el momento de escribir, no al pedirlo: si en el medio se activó una
+        // licencia (guardar(), sincrónico), esta escritura la incluye en vez de pisarla.
+        const contenido = JSON.stringify(this.guardado);
+        await fs.promises.mkdir(path.dirname(archivo), { recursive: true });
+        const temporal = `${archivo}.fecha.part`;
+        const manejador = await fs.promises.open(temporal, 'w');
+        try {
+          await manejador.writeFile(contenido);
+          await manejador.sync();
+        } finally {
+          await manejador.close();
+        }
+        await fs.promises.rename(temporal, archivo);
+      })
+      .catch((error: unknown) => this.opciones.registrar?.('No se pudo anotar la fecha de la licencia', error));
+  }
+
+  /** Para las pruebas y el cierre: termina de escribir lo que quedó en la fila. */
+  escriturasPendientes(): Promise<void> {
+    return this.escrituras;
+  }
+
   /* ---------------------------------------------------------------- */
   /* Estado                                                            */
   /* ---------------------------------------------------------------- */
@@ -140,8 +176,8 @@ export class ServicioLicencia {
     const maxima = this.guardado.fechaMaxima ? Date.parse(this.guardado.fechaMaxima) : 0;
     const emitido = documento ? Date.parse(documento.emitido) : 0;
     const efectivo = Math.max(reloj, maxima, emitido);
-    // Se anota con poca frecuencia (un minuto de diferencia) para no escribir en cada consulta.
-    if (efectivo - maxima > 60_000) this.guardar({ fechaMaxima: new Date(efectivo).toISOString() });
+    // Se anota como mucho una vez por hora y en segundo plano (ver anotarFechaMaxima).
+    if (efectivo - maxima > ANOTAR_FECHA_CADA_MS) this.anotarFechaMaxima(new Date(efectivo).toISOString());
     return efectivo;
   }
 
